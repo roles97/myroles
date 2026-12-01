@@ -54,23 +54,29 @@ input,select,textarea{font-size:16px!important}
 
 /* Weekly status palette: muted, theme-aware, with darker readable labels. */
 :root{
- --week-late:#b97b84;--week-late-ink:#93505c;
- --week-due:#b29468;--week-due-ink:#85643e;
- --week-unplanned:#8199ad;--week-unplanned-ink:#526c83;
- --week-picked:#78978d;--week-picked-ink:#4f7467;
+ --week-late:#bd6571;--week-late-ink:#94434f;
+ --week-due:#b58a43;--week-due-ink:#815b23;
+ --week-unplanned:#638eaf;--week-unplanned-ink:#3f6483;
+ --week-picked:#57947d;--week-picked-ink:#356d57;
  --week-quiet:#c4cdd6;--week-quiet-ink:#758395;
 }
 html[data-theme="warm"]{
- --week-late:#b98279;--week-late-ink:#935449;
- --week-due:#b49a70;--week-due-ink:#84683f;
- --week-unplanned:#8c9da9;--week-unplanned-ink:#586e7c;
- --week-picked:#899d81;--week-picked-ink:#5c7753;
+ --week-late:#bd7064;--week-late-ink:#94493d;
+ --week-due:#b88b42;--week-due-ink:#805a25;
+ --week-unplanned:#6b91ab;--week-unplanned-ink:#486c86;
+ --week-picked:#71985e;--week-picked-ink:#4d713c;
  --week-quiet:#d6d1ca;--week-quiet-ink:#7c746b;
 }
 .workweek,.weekchips .activitychip{border-color:var(--weekcolor,var(--week-quiet))}
 .workweek .weeksummary{color:var(--weekink,var(--muted))}
 .weekrow .date.warn{color:var(--week-late-ink)}
 .weeklegend i{border-color:var(--c)}
+
+/* Keep the five status labels on one line, including compact phones. */
+.weeklegend{flex-wrap:nowrap;justify-content:space-between;gap:4px;font-size:clamp(9px,2.65vw,11px);white-space:nowrap;overflow-x:auto;scrollbar-width:none;color:var(--muted);line-height:1.4}
+.weeklegend::-webkit-scrollbar{display:none}
+.weeklegend span{flex:0 0 auto;gap:3px;white-space:nowrap}
+.weeklegend i{flex:0 0 7px;width:7px;height:7px;border:0;background:var(--c);border-radius:2px}
 </style></head><body><main id="app"></main><nav id="nav" class="nav" aria-label="탭"></nav><div id="modal"></div><div id="toast" hidden></div><script>
 'use strict';
 const $=s=>document.querySelector(s), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -123,7 +129,7 @@ function weekly(){
   function sections(g){let {r,groups}=g;return `<div class="workchildren">${[['late','기한이 지난 미완료 업무'],['due','이번 주까지 완료할 일'],['picked','이번 주에 선택한 일']].map(([k,label])=>`<section class="weeksection"><h4 class="${k}">${label}</h4>${groups[k].length?groups[k].map(a=>itemRow(r,a,k)).join(''):'<p class="emptysection">없음</p>'}</section>`).join('')}${g.unplanned?'<p class="weeksummary">진행할 수 있는 하위항목이 있지만 이번 주에 선택한 일이 없습니다.</p>':''}<div class="weeklinks">${btn('업무 상세 · 하위항목 선택',`openRole('${r.id}')`)}${btn('＋ 하위항목',`openEntry('${r.id}')`)}</div></div>`}
   function card(g){let r=g.r;return `<div class="card workweek ${g.color}"><button class="workhead" aria-expanded="${expanded(r)}" onclick="weekExpand('${r.id}')"><div class="symbol">${icons[r.type]}</div><div class="grow"><div class="worktitle">${esc(r.title)}</div><div class="weeksummary">${esc(summary(g))}</div></div><span class="chev">${expanded(r)?'⌃':'⌄'}</span></button>${expanded(r)?sections(g):''}</div>`}
   function activity(g){let r=g.r,has=Object.values(g.groups).some(a=>a.length)||g.unplanned;return `<button class="activitychip ${has?g.color:'quiet'}" aria-expanded="${expanded(r)}" onclick="weekExpand('${r.id}')">${esc(r.title)}${has?' · '+esc(summary(g)):''}</button>`}
-  $('#app').innerHTML=`${connectionBar()}<div class="top"><h1>이번 주</h1>${btn('현재 주','weekOffset=0;weekly()')}</div><div class="weeklybar">${btn('‹','weekOffset--;weekly()')}<strong>${esc(weekLabel(weekOffset))}</strong>${btn('›','weekOffset++;weekly()')}</div>${quickBar()}${exportStore.pending?`<div class="card"><p class="muted">확인하지 않은 애플 앱 등록이 있습니다.</p>${btn('등록 결과 확인','exportReceipt()')}</div>`:''}<div class="weeklegend" aria-label="업무 테두리 색상 안내">${[['var(--week-late)','기한 지남'],['var(--week-due)','이번 주 마감'],['var(--week-unplanned)','선택 필요'],['var(--week-picked)','이번 주 선택 있음'],['var(--week-quiet)','별도 할 일 없음']].map(([c,t])=>`<span><i style="--c:${c}"></i>${t}</span>`).join('')}</div>${normal.length?normal.map(card).join(''):'<div class="card muted">표시할 업무가 없습니다.</div>'}<div class="weekfooter"><h3>유지 중인 활동</h3><div class="weekchips">${repeat.length?repeat.map(activity).join(''):'<span>등록된 활동 없음</span>'}</div>${repeat.filter(g=>expanded(g.r)).map(g=>`<div class="card workweek activitydetails ${g.color}"><div class="workhead"><div class="grow"><b>${esc(g.r.title)}</b><div class="sub">${esc(g.r.rule||'유지 중')}</div></div>${btn('접기',`weekExpand('${g.r.id}')`)}</div>${sections(g)}</div>`).join('')}<div class="actions">${btn('AI 주간 브리핑','weeklyBrief()')}</div></div>`;drawNav()
+  $('#app').innerHTML=`${connectionBar()}<div class="top"><h1>이번 주</h1>${btn('현재 주','weekOffset=0;weekly()')}</div><div class="weeklybar">${btn('‹','weekOffset--;weekly()')}<strong>${esc(weekLabel(weekOffset))}</strong>${btn('›','weekOffset++;weekly()')}</div>${quickBar()}${exportStore.pending?`<div class="card"><p class="muted">확인하지 않은 애플 앱 등록이 있습니다.</p>${btn('등록 결과 확인','exportReceipt()')}</div>`:''}<div class="weeklegend" aria-label="업무 테두리 색상 안내">${[['var(--week-late)','기한 지남','기한이 지난 미완료 업무'],['var(--week-due)','주간 마감','이번 주까지 완료할 일'],['var(--week-unplanned)','선택 필요','이번 주 선택 필요'],['var(--week-picked)','선택 있음','이번 주 선택 있음'],['var(--week-quiet)','별도 없음','이번 주 별도 할 일 없음']].map(([c,t,full])=>`<span title="${full}" aria-label="${full}"><i aria-hidden="true" style="--c:${c}"></i>${t}</span>`).join('')}</div>${normal.length?normal.map(card).join(''):'<div class="card muted">표시할 업무가 없습니다.</div>'}<div class="weekfooter"><h3>유지 중인 활동</h3><div class="weekchips">${repeat.length?repeat.map(activity).join(''):'<span>등록된 활동 없음</span>'}</div>${repeat.filter(g=>expanded(g.r)).map(g=>`<div class="card workweek activitydetails ${g.color}"><div class="workhead"><div class="grow"><b>${esc(g.r.title)}</b><div class="sub">${esc(g.r.rule||'유지 중')}</div></div>${btn('접기',`weekExpand('${g.r.id}')`)}</div>${sections(g)}</div>`).join('')}<div class="actions">${btn('AI 주간 브리핑','weeklyBrief()')}</div></div>`;drawNav()
 }
 function toggleThisWeek(id){let r=role(),n=r?.items.find(x=>x.id===id);if(!n)return;let key=weekKey(tab==='week'?weekOffset:0);n.week=n.week===key?'':key;save();render();toast(n.week?'이번 주에 추가했습니다.':'이번 주 선택을 해제했습니다.')}
 function weeklyDone(rid,nid,on){let r=db.find(x=>x.id===rid),n=r?.items.find(x=>x.id===nid);if(n){n.status=on?'done':'todo';save();weekly()}}
