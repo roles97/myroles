@@ -167,6 +167,11 @@ html[data-theme="warm"] .quickcomposer{background:rgba(242,239,235,.94)}
 .swipe-row.open .swipe-complete{pointer-events:auto}.swipe-complete:active{background:#39765f}
 .swipe-row.revealing,.swipe-row.open,.swipe-row.settling{background:linear-gradient(to left,#d83b3b 0 72px,#c98a44 72px 144px,#57947d 144px 216px,var(--surface) 216px)}
 button.role-complete32{background:#e6f1eb;color:#39765f}
+
+/* Swipe actions: compositor-only motion, progressive reveal, no layout jumps. */
+.swipe-row .swipe-complete,.swipe-row .swipe-pin,.swipe-row .swipe-delete{touch-action:pan-y;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.swipe-row.revealing .item,.swipe-row.settling .item,.swipe-row.revealing button,.swipe-row.settling button{will-change:transform}
+.swipe-row.settling:not(.open) .swipe-complete,.swipe-row.settling:not(.open) .swipe-pin,.swipe-row.settling:not(.open) .swipe-delete{pointer-events:none}
 </style></head><body><main id="app"></main><div id="bottom-dock"><nav id="nav" class="nav" aria-label="탭"></nav></div><div id="modal"></div><div id="toast" hidden></div><script>
 'use strict';
 const $=s=>document.querySelector(s), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -303,27 +308,34 @@ let swipeOpen=null,swipeDrag=null,swipeSuppressed=null,swipeSuppressUntil=0;
 const swipeAnimations=new WeakMap();
 const swipeClamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 function swipePosition(item){return Number(item.dataset.swipeX||0)}
-function paintSwipe(item,x){item.dataset.swipeX=String(x);item.style.transform=`translate3d(${x}px,0,0)`}
+function paintSwipe(item,x){
+ item.dataset.swipeX=String(x);item.style.transform=`translate3d(${x}px,0,0)`;
+ const row=item.parentElement,p=swipeClamp(-x/SWIPE_WIDTH,0,1);
+ // The three actions spread out from the trailing edge as the card moves.
+ const pin=row.querySelector('.swipe-pin'),done=row.querySelector('.swipe-complete');
+ if(pin)pin.style.transform=`translate3d(${72*(1-p)}px,0,0)`;
+ if(done)done.style.transform=`translate3d(${144*(1-p)}px,0,0)`;
+}
 function stopSwipeMotion(row){const frame=swipeAnimations.get(row);if(frame!==undefined)cancelAnimationFrame(frame);swipeAnimations.delete(row);row.classList.remove('settling')}
 function setSwipe(row,opened,velocity=0){
  if(!row)return;
  const item=row.querySelector('.item'),buttons=row.querySelectorAll('.swipe-delete,.swipe-pin,.swipe-complete');
+ if(!item)return;
  stopSwipeMotion(row);row.classList.remove('revealing');row.classList.toggle('open',opened);
  item.classList.remove('dragging');
  buttons.forEach(button=>{button.tabIndex=opened?0:-1;button.setAttribute('aria-hidden',String(!opened))});
  if(opened)swipeOpen=row;else if(swipeOpen===row)swipeOpen=null;
- const target=opened?-SWIPE_WIDTH:0;
- let x=swipePosition(item),v=swipeClamp(velocity,-850,850),last=performance.now(),start=last;
- if(!row.isConnected||matchMedia('(prefers-reduced-motion: reduce)').matches||(Math.abs(x-target)<.35&&Math.abs(v)<12)){paintSwipe(item,target);return;}
+ const target=opened?-SWIPE_WIDTH:0,x0=swipePosition(item),offset=x0-target;
+ const v0=swipeClamp(velocity,-1100,1100),start=performance.now(),omega=17;
+ if(!row.isConnected||matchMedia('(prefers-reduced-motion: reduce)').matches||Math.abs(offset)<.35){paintSwipe(item,target);return;}
  row.classList.add('settling');
+ // Analytic critically damped spring: stable at both 60Hz and 120Hz.
  function frame(now){
   if(!row.isConnected){stopSwipeMotion(row);return;}
-  let remaining=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
-  while(remaining>0){const dt=Math.min(remaining,1/120);v+=(260*(target-x)-30*v)*dt;x+=v*dt;remaining-=dt;
-   if(x< -SWIPE_WIDTH-9){x=-SWIPE_WIDTH-9;v=Math.max(0,v)}if(x>0){x=0;v=Math.min(0,v)}
-  }
+  const t=Math.max(0,(now-start)/1000),a=v0+omega*offset,decay=Math.exp(-omega*t);
+  const x=swipeClamp(target+(offset+a*t)*decay,-SWIPE_WIDTH-5,0),v=(v0-omega*a*t)*decay;
   paintSwipe(item,x);
-  if((Math.abs(x-target)<.35&&Math.abs(v)<8)||now-start>650){paintSwipe(item,target);swipeAnimations.delete(row);row.classList.remove('settling');return;}
+  if((Math.abs(x-target)<.35&&Math.abs(v)<9)||t>.50){paintSwipe(item,target);swipeAnimations.delete(row);row.classList.remove('settling');return;}
   swipeAnimations.set(row,requestAnimationFrame(frame));
  }
  swipeAnimations.set(row,requestAnimationFrame(frame));
@@ -337,9 +349,9 @@ function deleteSwipeRole(row){
 }
 function swipeStart(e){
  if(!e.isPrimary||e.button!==0||swipeDrag||roleReorder31?.active)return;
- const item=e.target.closest('.swipe-row .item'),row=item?.parentElement;
- if(swipeOpen&&swipeOpen!==e.target.closest('.swipe-row'))closeSwipe();
- if(!row)return;
+ const row=e.target.closest('.swipe-row'),item=row?.querySelector('.item');
+ if(swipeOpen&&swipeOpen!==row)closeSwipe();
+ if(!item||(!e.target.closest('.item')&&!row.classList.contains('open')))return;
  swipeSuppressed=null;swipeSuppressUntil=0;
  swipeDrag={id:e.pointerId,row,item,x:e.clientX,y:e.clientY,base:row.classList.contains('open')?-SWIPE_WIDTH:0,mode:'pending',delta:0,velocity:0,lastX:e.clientX,lastTime:performance.now()};
 }
@@ -347,36 +359,38 @@ function swipeMove(e){
  const d=swipeDrag;if(!d||d.id!==e.pointerId)return;
  const dx=e.clientX-d.x,dy=e.clientY-d.y,now=performance.now();
  if(d.mode==='pending'){
-  if(Math.max(Math.abs(dx),Math.abs(dy))<7)return;
-  if(Math.abs(dy)>=Math.abs(dx)){swipeDrag=null;return;}
+  if(Math.max(Math.abs(dx),Math.abs(dy))<6)return;
+  if(Math.abs(dy)>Math.abs(dx)*1.2){swipeDrag=null;return;}
+  if(Math.abs(dx)<Math.abs(dy)*1.08)return;
   if(dx>0&&d.base===0&&swipePosition(d.item)>-.5){swipeDrag=null;return;}
-  d.mode='horizontal';d.origin=swipePosition(d.item);stopSwipeMotion(d.row);d.row.classList.add('revealing');d.item.classList.add('dragging');
+  finishRoleHold31(false);d.mode='horizontal';d.origin=swipePosition(d.item);stopSwipeMotion(d.row);d.row.classList.add('revealing');d.item.classList.add('dragging');
   try{d.item.setPointerCapture(e.pointerId)}catch{}
  }
  const dt=now-d.lastTime;
- if(dt>0){const instant=swipeClamp((e.clientX-d.lastX)*1000/dt,-2200,2200);d.velocity=dt>100?instant:(.35*d.velocity+.65*instant);}
+ if(dt>0){const instant=swipeClamp((e.clientX-d.lastX)*1000/dt,-2200,2200);d.velocity=dt>100?instant:(.45*d.velocity+.55*instant);}
  d.lastTime=now;d.lastX=e.clientX;d.delta=dx;
  const raw=d.origin+dx,extra=Math.max(0,-SWIPE_WIDTH-raw);
- const x=raw< -SWIPE_WIDTH?-SWIPE_WIDTH-9*(1-Math.exp(-extra/35)):Math.min(0,raw);
+ const x=raw< -SWIPE_WIDTH?-SWIPE_WIDTH-9*(1-Math.exp(-extra/30)):Math.min(0,raw);
  paintSwipe(d.item,x);
  if(e.cancelable)e.preventDefault();
 }
 function swipeEnd(e){
  const d=swipeDrag;if(!d||d.id!==e.pointerId)return;swipeDrag=null;
  if(d.mode!=='horizontal')return;
- const cancelled=e.type==='pointercancel',v=performance.now()-d.lastTime>100?0:d.velocity;
- const x=swipePosition(d.item),projection=x+swipeClamp(v,-900,900)*.07;
- const opened=cancelled?d.base<0:(Math.abs(d.delta)<12?d.base<0:projection<=-SWIPE_WIDTH*.38);
+ const cancelled=e.type==='pointercancel',v=performance.now()-d.lastTime>95?0:d.velocity;
+ const wasOpen=d.base<0,dx=d.delta;
+ // Directional hysteresis: closing does not require crossing the entire 216px action tray.
+ const opened=cancelled?wasOpen:wasOpen?!(dx>=32||(dx>=14&&v>=420)):(dx<=-42||(dx<=-16&&v<=-420));
  setSwipe(d.row,opened,cancelled?0:v);swipeSuppressed=d.row;swipeSuppressUntil=Date.now()+450;
  try{if(d.item.hasPointerCapture(e.pointerId))d.item.releasePointerCapture(e.pointerId)}catch{}
 }
 function swipeClick(e){
  const row=e.target.closest('.swipe-row');if(!row)return;
  if(Date.now()<roleDragSuppress31){e.preventDefault();e.stopImmediatePropagation();return;}
+ if(row===swipeSuppressed&&Date.now()<swipeSuppressUntil){e.preventDefault();e.stopImmediatePropagation();return;}
  if(e.target.closest('.swipe-complete')){e.preventDefault();e.stopImmediatePropagation();if(row.classList.contains('open'))completeRole32(row.dataset.roleId);return;}
  if(e.target.closest('.swipe-pin')){e.preventDefault();e.stopImmediatePropagation();if(row.classList.contains('open'))togglePin31(row);return;}
  if(e.target.closest('.swipe-delete')){e.preventDefault();e.stopPropagation();if(row.classList.contains('open'))deleteSwipeRole(row);return;}
- if(row===swipeSuppressed&&Date.now()<swipeSuppressUntil){e.preventDefault();e.stopImmediatePropagation();return;}
  if(row.classList.contains('open')){e.preventDefault();e.stopImmediatePropagation();setSwipe(row,false);}
 }
 
@@ -568,14 +582,15 @@ async function runActivityReflect(){let d=reflectionDraft,el=$('#reflectResult')
 (()=>{const mq=window.matchMedia('(display-mode: standalone)');const update=()=>document.documentElement.classList.toggle('is-standalone',mq.matches||navigator.standalone===true);update();mq.addEventListener?.('change',update);window.addEventListener('pageshow',update)})();
 // Shared interactive back transition for history and all role detail pages.
 (()=>{
- const app=$('#app');let gesture=null,preview=null,settling=false,timer=0,historyParent=null,detailParent=null,lastList=null;
+ const app=$('#app');let gesture=null,preview=null,settling=false,timer=0,historyParent=null,detailParent=null,lastList=null,frame=0,pendingX=0,paintedX=0;
+ const tabViews=new Map();
  const snapshot=()=>{let copy=app.cloneNode(true),slot=copy.querySelector('.quickdock-slot'),dock=$('#bottom-dock > .quickdock');if(slot&&dock)slot.append(dock.cloneNode(true));return {copy,scroll:window.scrollY,kind:activityPage?'history':tab}};
  const active=()=>!$('#modal').firstElementChild&&!document.querySelector('.clock-wheel-overlay')&&((activityPage&&tab==='all'&&!current&&!!app.querySelector('.history-filter'))||(!activityPage&&!!current&&!!role()&&!!app.querySelector('.back')));
  const point=(list,id)=>Array.from(list).find(t=>t.identifier===id);
  const isHistory=()=>activityPage&&!current;
  const parent=()=>isHistory()?historyParent:detailParent;
  const oldHome=home,oldWeekly=weekly,oldActivityRender=renderActivity,oldDetail=detail,oldOpenRole=openRole,oldOpenWeeklyItem=openWeeklyItem,oldOpenActivity=openActivity,oldCloseActivity=closeActivity,oldSwitch=switchTab;
- function cleanup(){clearTimeout(timer);preview?.remove();preview=null;app.classList.remove('history-sliding-page');app.style.removeProperty('transform');app.style.removeProperty('transition');document.documentElement.classList.remove('history-sliding');gesture=null;settling=false;}
+ function cleanup(){clearTimeout(timer);cancelAnimationFrame(frame);frame=0;paintedX=pendingX=0;preview?.remove();preview=null;app.classList.remove('history-sliding-page');app.style.removeProperty('transform');app.style.removeProperty('transition');app.style.removeProperty('box-shadow');document.documentElement.classList.remove('history-sliding');gesture=null;settling=false;}
  function listReady(){app.classList.remove('detail-gesture-page');if(!activityPage&&!current)lastList=snapshot()}
  home=function(){if(preview)cleanup();oldHome();listReady();if(!current)detailParent=null};
  weekly=function(){if(preview)cleanup();oldWeekly();listReady();if(!current)detailParent=null};
@@ -587,14 +602,30 @@ async function runActivityReflect(){let d=reflectionDraft,el=$('#reflectResult')
  detail=function(r){if(!detailParent||detailParent.rid!==r.id)detailParent={...(lastList||{kind:tab,scroll:0,copy:null}),rid:r.id};oldDetail(r);app.classList.add('detail-gesture-page');const back=app.querySelector('.back');if(back){back.textContent=detailParent.kind==='history'?'‹ 활동 기록':detailParent.kind==='week'?'‹ 이번 주':'‹ 전체 업무';back.onclick=()=>{if(!settling)goBack()}}};
  openActivity=function(){if(preview)cleanup();historyParent=snapshot();oldOpenActivity()};
  closeActivity=function(){const previous=historyParent;if(preview)cleanup();oldCloseActivity();historyParent=null;if(previous)window.scrollTo(0,previous.scroll)};
- switchTab=function(t){if(preview)cleanup();detailParent=null;historyParent=null;oldSwitch(t)};
+ // Keep navigation state separately for each tab; re-render from live data, not cached markup.
+ function storeView(){return {rid:current,activity:activityPage,scroll:window.scrollY,weekOffset,weekHistory,filter,showArchive,detailParent,historyParent,lastList,graphScroll:[...app.querySelectorAll('.graph')].map(el=>[el.scrollLeft,el.scrollTop]),draft:$('#bottom-dock #quicktext')?.value||''}}
+ switchTab=function(t){
+  if(!['all','week'].includes(t)||t===tab)return;
+  if(preview)cleanup();
+  tabViews.set(tab,storeView());
+  const state=tabViews.get(t);tab=t;current=state?.rid&&db.some(r=>r.id===state.rid)?state.rid:null;
+  activityPage=!!state?.activity&&!current;weekOffset=state?.weekOffset??0;weekHistory=state?.weekHistory??false;
+  if(t==='all'){filter=state?.filter??'전체';showArchive=state?.showArchive??false}
+  detailParent=current?state?.detailParent||null:null;historyParent=state?.historyParent||null;lastList=state?.lastList||null;
+  if(!current&&state?.rid&&state.detailParent?.kind==='history')activityPage=true;
+  render();
+  const input=$('#bottom-dock #quicktext');if(input&&state?.draft){input.value=state.draft;updateQuickSend()}
+  if(state){app.querySelectorAll('.graph').forEach((el,i)=>{const xy=state.graphScroll[i];if(xy){el.scrollLeft=xy[0];el.scrollTop=xy[1]}})}
+  window.scrollTo(0,state?.scroll||0);
+ };
  function goBack(){if(isHistory()){closeActivity();return}const p=detailParent;detailParent=null;current=null;if(p?.kind==='history'){activityPage=true;renderActivity()}else{activityPage=false;home()}window.scrollTo(0,p?.scroll||0)}
  function begin(){if(preview)return;const p=parent();preview=document.createElement('div');preview.id='history-back-preview';preview.inert=true;preview.setAttribute('aria-hidden','true');let copy=p?.copy?.cloneNode(true);if(copy){copy.removeAttribute('id');copy.classList.remove('detail-gesture-page','history-sliding-page');copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));copy.querySelectorAll('[autofocus]').forEach(el=>el.removeAttribute('autofocus'));copy.querySelectorAll('.swipe-row .item').forEach(el=>{el.style.transform='';el.classList.remove('dragging')});copy.style.marginTop=-(p.scroll||0)+'px';preview.append(copy)}document.body.insertBefore(preview,app);document.documentElement.classList.add('history-sliding');app.classList.add('history-sliding-page');app.style.transition='none';preview.style.transition='none';}
- function paint(x){if(!preview)return;let w=window.innerWidth,dx=Math.max(0,Math.min(w,x));app.style.transform=`translate3d(${dx}px,0,0)`;preview.style.transform=`translate3d(${(dx/w-1)*w*.26}px,0,0)`;}
- function settle(go){if(!preview){if(go&&active())goBack();return}settling=true;const ms=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:260;const ease=`transform ${ms}ms cubic-bezier(.22,.72,.18,1)`;app.style.transition=ease;preview.style.transition=ease;paint(go?window.innerWidth:0);timer=setTimeout(()=>{const back=go&&active();cleanup();if(back)goBack()},ms+20);}
- app.addEventListener('touchstart',e=>{if(settling)return;gesture=null;if(!active()||e.touches.length!==1||e.target.closest('input,textarea,select,[contenteditable],.graph'))return;const t=e.touches[0];gesture={id:t.identifier,x:t.clientX,y:t.clientY,mode:'pending',dx:0};},{passive:true});
- app.addEventListener('touchmove',e=>{if(!gesture||settling)return;if(!active()||e.touches.length!==1){gesture=null;if(preview)settle(false);return}const t=point(e.touches,gesture.id);if(!t){gesture=null;if(preview)settle(false);return}const dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;if(gesture.mode==='pending'){if(Math.max(Math.abs(dx),Math.abs(dy))<12)return;if(dx<=0||dx<Math.abs(dy)*1.5){gesture=null;return}gesture.mode='right';begin()}if(e.cancelable)e.preventDefault();gesture.dx=dx;paint(dx);},{passive:false});
- app.addEventListener('touchend',e=>{const g=gesture;gesture=null;if(!g||settling)return;const t=point(e.changedTouches,g.id);if(g.mode!=='right'||!t||!active()||e.touches.length){if(preview)settle(false);return}if(e.cancelable)e.preventDefault();const dx=t.clientX-g.x,dy=t.clientY-g.y;settle(dx>=Math.min(110,window.innerWidth*.28)&&dx>=Math.abs(dy)*1.6);},{passive:false});
+ function paint(x){if(!preview)return;let w=Math.max(1,window.innerWidth),dx=Math.max(0,Math.min(w,x));paintedX=dx;app.style.transform=`translate3d(${dx}px,0,0)`;preview.style.transform=`translate3d(${(dx/w-1)*w*.26}px,0,0)`;app.style.boxShadow=`-9px 0 22px rgba(0,0,0,${.08*(1-dx/w)})`;}
+ function queuePaint(x){pendingX=x;if(!frame)frame=requestAnimationFrame(()=>{frame=0;paint(pendingX)})}
+ function settle(go,velocity=0){if(!preview){if(go&&active())goBack();return}settling=true;cancelAnimationFrame(frame);frame=0;paint(pendingX);const w=Math.max(1,window.innerWidth),remaining=go?w-paintedX:paintedX;const speed=Math.max(.8,Math.min(2.3,Math.abs(velocity)));const ms=window.matchMedia('(prefers-reduced-motion: reduce)').matches?0:go?Math.round(Math.max(220,Math.min(370,remaining/speed))):Math.round(Math.max(230,Math.min(330,200+remaining*.5)));const ease=`transform ${ms}ms cubic-bezier(.22,.78,.24,1)`;app.style.transition=ease+`, box-shadow ${ms}ms ease-out`;preview.style.transition=ease;void app.offsetWidth;paint(go?w:0);timer=setTimeout(()=>{const back=go&&active();cleanup();if(back)goBack()},ms+24);}
+ app.addEventListener('touchstart',e=>{if(settling)return;gesture=null;if(!active()||e.touches.length!==1||e.target.closest('input,textarea,select,[contenteditable],.graph'))return;const t=e.touches[0];gesture={id:t.identifier,x:t.clientX,y:t.clientY,mode:'pending',dx:0,lastX:t.clientX,lastAt:performance.now(),velocity:0};},{passive:true});
+ app.addEventListener('touchmove',e=>{if(!gesture||settling)return;if(!active()||e.touches.length!==1){gesture=null;if(preview)settle(false);return}const t=point(e.touches,gesture.id);if(!t){gesture=null;if(preview)settle(false);return}const dx=t.clientX-gesture.x,dy=t.clientY-gesture.y;if(gesture.mode==='pending'){if(Math.max(Math.abs(dx),Math.abs(dy))<9)return;if(dx<=0||dx<Math.abs(dy)*1.2){gesture=null;return}gesture.mode='right';begin()}if(e.cancelable)e.preventDefault();const now=performance.now(),dt=now-gesture.lastAt;if(dt>=8){gesture.velocity=.6*gesture.velocity+.4*(t.clientX-gesture.lastX)/dt;gesture.lastX=t.clientX;gesture.lastAt=now}gesture.dx=dx;queuePaint(dx);},{passive:false});
+ app.addEventListener('touchend',e=>{const g=gesture;gesture=null;if(!g||settling)return;const t=point(e.changedTouches,g.id);if(g.mode!=='right'||!t||!active()||e.touches.length){if(preview)settle(false);return}if(e.cancelable)e.preventDefault();const dx=t.clientX-g.x,dy=t.clientY-g.y;pendingX=dx;const velocity=performance.now()-g.lastAt<100?g.velocity:0;settle(dx>=Math.min(60,window.innerWidth*.17)&&dx>=Math.abs(dy)*1.2,velocity);},{passive:false});
  app.addEventListener('touchcancel',()=>{gesture=null;if(preview&&!settling)settle(false)},{passive:true});
  window.addEventListener('resize',()=>{if(preview)cleanup()});
 })();
