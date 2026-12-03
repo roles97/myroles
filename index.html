@@ -235,6 +235,26 @@ html[data-theme="dark"] .graph svg text[fill="#259963"]{fill:var(--week-picked-i
 html[data-theme="dark"] .graph svg [stroke="#bf8a29"]{stroke:var(--week-due)}
 html[data-theme="dark"] .graph svg text[fill="#bf8a29"]{fill:var(--week-due-ink)}
 html[data-theme="dark"] .flow-add-picker .graph [data-flow-node].anchor-selected rect{stroke:var(--blue);fill:var(--soft);stroke-width:2.7}
+
+/* v3.5 UI patch: settings is a normal tab, not a bottom sheet. */
+body.settings-tab35 #app{display:none}
+body.settings-tab35 #bottom-dock > .quickdock{display:none}
+body.settings-tab35 #modal{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) calc(var(--quick-nav-height,76px) + 28px) max(16px,env(safe-area-inset-left,0px));min-height:100dvh}
+body.settings-tab35 #modal > .sheet.settings-page35{position:static;display:block;background:transparent;inset:auto;z-index:auto}
+body.settings-tab35 #modal > .settings-page35 > section{width:100%;max-height:none;overflow:visible;overscroll-behavior:auto;background:transparent;border-radius:0;padding:0}
+body.settings-tab35 #modal > .settings-page35 h1{margin:0 0 20px}
+body.settings-tab35 #toast{bottom:calc(var(--quick-nav-height,76px) + 18px)}
+/* Only role-detail graph is zoomable. Sheet pickers are unchanged. */
+#app.detail-gesture-page .graph.zoom-graph35,#app .graph.zoom-graph35{position:relative;touch-action:none;overscroll-behavior:contain;overflow:auto;scrollbar-width:none;-webkit-user-select:none;user-select:none;max-width:100%;margin:8px 0 12px;min-width:0}
+.zoom-graph35::-webkit-scrollbar{display:none}
+.zoom-graph35 .zoom-stage35{position:relative;overflow:hidden;touch-action:none}
+#app .zoom-graph35 svg{position:absolute;display:block;min-width:0;max-width:none;max-height:none;touch-action:none}
+.zoom-tools35{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:12px 0 0}
+.zoom-tools35 button{min-width:36px;min-height:36px;padding:6px 10px;font-size:15px;flex-shrink:0}
+.zoom-tools35 .zoom-fit35{font-size:12px;white-space:nowrap}
+.zoom-label35{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-width:40px;text-align:center}
+.zoom-help35{font-size:11px;color:var(--muted);flex:1;min-width:86px;line-height:1.4}
+
 </style></head><body><main id="app"></main><div id="bottom-dock"><nav id="nav" class="nav" aria-label="탭"></nav></div><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div><script>
 'use strict';
 const $=s=>document.querySelector(s), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -595,7 +615,7 @@ function flowCommit(){let d=flowDraft,r=db.find(x=>x.id===d?.rid);if(!r||r.statu
 // A tap still edits. A stationary hold opens the local insertion sheet; dragging cancels.
 let flowHold=null,flowSuppress=0;
 function flowHoldCancel(){if(flowHold)clearTimeout(flowHold.timer);flowHold=null}
-document.addEventListener('pointerdown',e=>{let g=e.target.closest?.('#app .graph [data-flow-node]'),r=role();flowHoldCancel();if(!g||!r||r.type!=='flow'||r.status==='done'||e.button!==0)return;let id=g.dataset.flowNode,rid=r.id;flowHold={x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(()=>{flowHold=null;flowSuppress=Date.now()+1200;flowAdd(rid,id)},500)}},{passive:true});
+document.addEventListener('pointerdown',e=>{let g=e.target.closest?.('#app .graph [data-flow-node]'),r=role();flowHoldCancel();if(!e.isPrimary||!g||!r||r.type!=='flow'||r.status==='done'||e.button!==0)return;let id=g.dataset.flowNode,rid=r.id;flowHold={x:e.clientX,y:e.clientY,id:e.pointerId,timer:setTimeout(()=>{flowHold=null;flowSuppress=Date.now()+1200;flowAdd(rid,id)},500)}},{passive:true});
 document.addEventListener('pointermove',e=>{if(flowHold&&e.pointerId===flowHold.id&&Math.hypot(e.clientX-flowHold.x,e.clientY-flowHold.y)>9)flowHoldCancel()},{passive:true});
 for(let ev of ['pointerup','pointercancel','scroll'])document.addEventListener(ev,flowHoldCancel,{capture:true,passive:true});
 document.addEventListener('contextmenu',e=>{if(e.target.closest?.('#app .graph [data-flow-node]'))e.preventDefault()});
@@ -856,6 +876,54 @@ window.addEventListener('pageshow',()=>{if(ready35&&!blocked35){let raw=getLocal
 async function boot35(){mask35('기기 저장 데이터와 복구 기록을 확인하고 있어요.');let disk=null,local=null,localRaw=getLocal35(),invalid=false;try{if(localRaw)local=validateEnvelope35(JSON.parse(localRaw))}catch{invalid=true}try{disk35=await openDisk35();let r=await readDisk35();if(r.current)disk=validateEnvelope35(r.current);if(Array.isArray(r.backups))backups35=r.backups.filter(a=>{try{return id35(a.id)&&Object.hasOwn(kindNames35,a.kind)&&str35(a.at)&&!!validateCore35(a.data)}catch{return false}})}catch{if(disk35){invalid=true;disk35.close();disk35=null}}let chosen=local&&disk?(local.seq>=disk.seq?local:disk):local||disk;if(chosen){restorePoint35=chosen.restorePoint||null;if(restorePoint35&&!backups35.some(a=>a.id===restorePoint35.id)){backups35=[restorePoint35,...backups35];backups35=[...backups35.filter(a=>a.kind!=='before'),...backups35.filter(a=>a.kind==='before').sort((a,b)=>b.at.localeCompare(a.at)).slice(0,3)]}showCore35(chosen.data);undoStack33.splice(0,undoStack33.length,...chosen.undo);last35=chosen;revision35=chosen.rev;lastDisk35=disk?.at||'';lastLocal35=putLocal35(chosen)}else{try{if(invalid||legacyError35||legacyLogError35)throw Error('기존 데이터를 읽을 수 없어요. 원본을 덮어쓰지 않았습니다.');validateCore35(core35());if(legacyRoles35!==null)backupsAdd35(core35(),'migration')}catch(e){blocked35=true;mask35(e.message,`<div class="actions">${btn('다시 시도','location.reload()')}${btn('원본 기록 내보내기','rawRecovery35()')}</div><input type="file" id="recover35" accept=".json,application/json"><div class="actions">${btn('백업으로 복구','recoverFile35()','primary')}</div>`);return}}ready35=true;let oldBackupIds=backups35.map(x=>x.id).join();periodic35(core35());if(!chosen||!disk||disk.rev!==chosen.rev||oldBackupIds!==backups35.map(x=>x.id).join()){commit35(true)}else{status35='IndexedDB 저장 완료';mirror35(chosen)}$('#storage35Mask')?.remove();render();sizeQuickDock();moveQuickDock();try{persistent35=await navigator.storage?.persisted?.()?'허용됨':'미허용 · 요청 가능'}catch{persistent35='확인 불가'}offlineSetup35();if($('#dataSettings33'))dataSettings33()}
 function rawRecovery35(){let raw={journal:getLocal35(),legacyRoles:legacyRoles35};try{raw.legacyActivity=localStorage.getItem(historyKey26)}catch{}download('MyRoles-recovery-raw.json',JSON.stringify(raw,null,2),'application/json')}
 async function recoverFile35(){try{let f=$('#recover35').files[0];if(!f)throw Error('파일을 선택하세요.');let raw=JSON.parse(await f.text()),data=validateCore35(Array.isArray(raw)?{roles:raw,activityHistory:[]}:raw,true);if(!confirm('읽을 수 없는 기존 저장소를 백업 데이터로 교체할까요? 원본은 먼저 내보내 두세요.'))return;showCore35(data);blocked35=false;ready35=true;commit35(true);$('#storage35Mask')?.remove();render();sizeQuickDock();moveQuickDock();offlineSetup35()}catch(e){alert(e.message)}}
+
+
+// v3.5 UI patch. Keep the existing modal markup/handlers for settings subpages,
+// but display them in a dedicated normal-flow tab; task-edit sheets stay sheets.
+let settingsTab35=false,settingsReturnScroll35=0,keepSettings35=false;
+const uiBaseModal35=modal,uiBaseDismiss35=dismissModal,uiBaseSettings35=settings,uiBaseDrawNav35=drawNav,uiBaseSwitch35=switchTab,uiBaseUndo35=undo33;
+function paintSettingsNav35(){for(let b of $('#nav').querySelectorAll('button')){let isSettings=b.dataset.settingsTab35==='1';b.classList.toggle('active',settingsTab35?isSettings:!isSettings&&b.getAttribute('onclick')===`switchTab('${tab}')`);if(b.classList.contains('active'))b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')}}
+function enterSettings35(){if(settingsTab35)return;settingsReturnScroll35=window.scrollY;document.activeElement?.blur?.();finishRoleHold31(false);closeSwipe();settingsTab35=true;document.body.classList.add('settings-tab35');$('#app').inert=true;paintSettingsNav35()}
+function leaveSettings35(){if(!settingsTab35)return;settingsTab35=false;document.body.classList.remove('settings-tab35');$('#app').inert=false;uiBaseDismiss35();paintSettingsNav35();window.scrollTo(0,settingsReturnScroll35)}
+function openSettingsTab35(){enterSettings35();uiBaseSettings35(false);window.scrollTo(0,0)}
+drawNav=function(){uiBaseDrawNav35();let b=$('#nav button:last-child');if(b){b.dataset.settingsTab35='1';b.setAttribute('onclick','openSettingsTab35()')}paintSettingsNav35()};
+switchTab=function(t){if(settingsTab35){leaveSettings35();if(t===tab)return}uiBaseSwitch35(t)};
+modal=function(html){let oldHeading=$('#modal h2,#modal h1')?.textContent,oldScroll=window.scrollY;uiBaseModal35(html);if(settingsTab35){let sheet=$('#modal > .sheet'),section=sheet.querySelector('section');sheet.classList.add('settings-page35');sheet.onclick=null;let h=section.querySelector(':scope > h2');let title=h?.textContent;if(title==='설정'){let head=document.createElement('h1');head.textContent=title;h.replaceWith(head);let close=section.querySelector(':scope > .actions:last-child');if(close?.textContent.trim()==='닫기')close.remove()}if(oldHeading!==title)window.scrollTo(0,0);else window.scrollTo(0,oldScroll)}};
+settings=function(fromAI=false){if(fromAI)return uiBaseSettings35(true);if(settingsTab35||!$('#modal').firstElementChild){enterSettings35();return uiBaseSettings35(false)}return uiBaseSettings35(false)};
+dismissModal=function(){if(settingsTab35&&!keepSettings35){uiBaseSettings35(false);return}uiBaseDismiss35()};
+undo33=function(...args){let keep=settingsTab35;keepSettings35=keep;try{return uiBaseUndo35(...args)}finally{keepSettings35=false;if(keep&&!$('#modal').firstElementChild)dataSettings33()}};
+
+// A bounded viewport with a full-chart initial fit, independent of document zoom.
+const graphViews35=new Map();let graphObserver35=null,graphController35=null;
+const uiBaseDetail35=detail,uiBaseOpenRole35=openRole,uiBaseWeeklyItem35=openWeeklyItem;
+function graphKey35(rid){return tab+':'+rid}
+openRole=function(id){graphViews35.delete(graphKey35(id));return uiBaseOpenRole35(id)};
+openWeeklyItem=function(rid,nid){graphViews35.delete(graphKey35(rid));return uiBaseWeeklyItem35(rid,nid)};
+detail=function(r){graphObserver35?.disconnect();graphController35=null;uiBaseDetail35(r);if(r.type==='flow')setupGraph35(r)};
+function setupGraph35(r){
+ const g=$('#app .graph'),svg=g?.querySelector('svg');if(!svg)return;
+ const dims=svg.getAttribute('viewBox')?.trim().split(/\s+/).map(Number);if(!dims||dims.length!==4||!dims[2]||!dims[3])return;
+ const W=dims[2],H=dims[3],key=graphKey35(r.id),stage=document.createElement('div');stage.className='zoom-stage35';g.classList.add('zoom-graph35');g.append(stage);stage.append(svg);
+ const tools=document.createElement('div');tools.className='zoom-tools35';tools.innerHTML='<span class="zoom-help35">두 손가락으로 확대·축소</span><button type="button" class="zoom-minus35" aria-label="플로우차트 축소">−</button><span class="zoom-label35" aria-live="polite">100%</span><button type="button" class="zoom-plus35" aria-label="플로우차트 확대">＋</button><button type="button" class="zoom-fit35" aria-label="플로우차트 전체 보기">전체 보기</button>';g.before(tools);
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));let fit=1,scale=1,sw=W,sh=H,ox=0,oy=0,ready=false,lastWidth=0,lastHeight=0,suppress=0;let pointers=new Map(),pan=null,pinch=null;
+ function center(){return {x:(g.scrollLeft+g.clientWidth/2-ox)/scale,y:(g.scrollTop+g.clientHeight/2-oy)/scale}}
+ function remember(){if(!ready||!g.clientWidth||!g.isConnected)return;let p=center();graphViews35.set(key,{factor:scale/fit,x:clamp(p.x/W,0,1),y:clamp(p.y/H,0,1)})}
+ function apply(next,anchor,point){let vw=g.clientWidth,vh=g.clientHeight;if(!vw||!vh)return;scale=clamp(next,fit,Math.max(fit*8,2.5));sw=W*scale;sh=H*scale;let aw=Math.max(vw,Math.ceil(sw)),ah=Math.max(vh,Math.ceil(sh));ox=(aw-sw)/2;oy=(ah-sh)/2;stage.style.width=aw+'px';stage.style.height=ah+'px';Object.assign(svg.style,{width:sw+'px',height:sh+'px',left:ox+'px',top:oy+'px'});let a=anchor||{x:vw/2,y:vh/2},p=point||{x:W/2,y:H/2};g.scrollLeft=p.x*scale+ox-a.x;g.scrollTop=p.y*scale+oy-a.y;tools.querySelector('.zoom-label35').textContent=Math.round(scale/fit*100)+'%';tools.querySelector('.zoom-minus35').disabled=scale<=fit*1.001;tools.querySelector('.zoom-plus35').disabled=scale>=Math.max(fit*8,2.5)*.999;remember()}
+ function layout(){if(!g.isConnected||!g.clientWidth)return;const width=g.clientWidth,maxH=Math.max(140,Math.min(460,window.innerHeight*.49));const height=Math.round(Math.min(maxH,Math.max(180,Math.min(W?width/W*H:maxH,H)+2)));if(ready&&width===lastWidth&&height===lastHeight)return;let state=graphViews35.get(key);g.style.height=height+'px';lastWidth=g.clientWidth;lastHeight=height;fit=Math.min(g.clientWidth/W,g.clientHeight/H,1.5);ready=true;apply(fit*(state?.factor||1),null,state?{x:state.x*W,y:state.y*H}:null)}
+ function zoom(factor,x=g.clientWidth/2,y=g.clientHeight/2){if(!ready)return;let p={x:(g.scrollLeft+x-ox)/scale,y:(g.scrollTop+y-oy)/scale};apply(scale*factor,{x,y},p)}
+ tools.querySelector('.zoom-minus35').onclick=()=>zoom(1/1.4);tools.querySelector('.zoom-plus35').onclick=()=>zoom(1.4);tools.querySelector('.zoom-fit35').onclick=()=>apply(fit);
+ function local(p){let b=g.getBoundingClientRect();return{x:p.x-b.left-g.clientLeft,y:p.y-b.top-g.clientTop}}
+ function pair(){let [a,b]=[...pointers.values()];return {mid:local({x:(a.x+b.x)/2,y:(a.y+b.y)/2}),dist:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y))}}
+ function capture(id){try{g.setPointerCapture(id)}catch{}}
+ g.addEventListener('pointerdown',e=>{if(e.button!==0)return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pointers.size===1){pan={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,drag:false,type:e.pointerType};pinch=null}else if(pointers.size===2){flowHoldCancel();for(let id of pointers.keys())capture(id);let p=pair();pinch={dist:p.dist,scale,point:{x:(g.scrollLeft+p.mid.x-ox)/scale,y:(g.scrollTop+p.mid.y-oy)/scale}};pan=null;suppress=Date.now()+700}});
+ g.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pinch&&pointers.size>=2){let p=pair();flowHoldCancel();suppress=Date.now()+700;apply(pinch.scale*p.dist/pinch.dist,p.mid,pinch.point);if(e.cancelable)e.preventDefault();return}if(!pan||pan.id!==e.pointerId)return;let dx=e.clientX-pan.lastX,dy=e.clientY-pan.lastY;if(!pan.drag&&Math.hypot(e.clientX-pan.x,e.clientY-pan.y)>8){pan.drag=true;capture(e.pointerId);flowHoldCancel()}if(pan.drag){suppress=Date.now()+700;if(scale>fit*1.001){g.scrollLeft-=dx;g.scrollTop-=dy;remember()}else if(pan.type==='touch'){window.scrollBy(0,-dy)}if(e.cancelable)e.preventDefault()}pan.lastX=e.clientX;pan.lastY=e.clientY});
+ function end(e){if(e.type==='lostpointercapture'&&e.target!==g)return;if(!pointers.has(e.pointerId))return;let was=!!pinch||!!pan?.drag;pointers.delete(e.pointerId);if(was){suppress=Date.now()+450;flowHoldCancel()}if(pointers.size<2&&pinch){pinch=null;let [id,p]=[...pointers][0]||[];pan=p?{id,x:p.x,y:p.y,lastX:p.x,lastY:p.y,drag:true,type:e.pointerType}:null}else if(!pointers.size){pan=null;pinch=null}remember()}
+ for(let ev of ['pointerup','pointercancel','lostpointercapture'])g.addEventListener(ev,end);
+ g.addEventListener('click',e=>{if(Date.now()<suppress){e.preventDefault();e.stopImmediatePropagation()}},true);
+ g.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();let p=local({x:e.clientX,y:e.clientY});zoom(Math.exp(-e.deltaY*.012),p.x,p.y)},{passive:false});
+ g.addEventListener('scroll',remember,{passive:true});graphController35={g,layout};layout();if(typeof ResizeObserver!=='undefined'){graphObserver35=new ResizeObserver(layout);graphObserver35.observe(g)}
+}
+window.addEventListener('resize',()=>graphController35?.layout());
 
 boot35();
 if(typeof ResizeObserver!=='undefined')new ResizeObserver(sizeQuickDock).observe($('#nav'));
