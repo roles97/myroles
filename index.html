@@ -273,6 +273,21 @@ body.settings-tab35 #toast{bottom:calc(var(--quick-nav-height,76px) + 18px)}
 #app .flow-frame35 .zoom-help35{min-width:0;flex:1;font-size:10px}
 #app .flow-section35 .flow-section-actions35{margin-top:10px}
 .reset-work35{color:#b42318!important}html[data-theme="dark"] .reset-work35{color:#ffada4!important}
+
+/* v3.5: chart-first layout, a soft visual frame without a second scroll container. */
+#app .flow-frame35{border:1px solid var(--line);border-radius:16px;background:#f5f7f9;padding:0;min-width:0}
+html[data-theme="warm"] #app .flow-frame35{background:#f7f5f2}
+html[data-theme="dark"] #app .flow-frame35{background:#191f27}
+#app.detail-gesture-page .flow-frame35 .graph.zoom-graph35,#app .flow-frame35 .graph.zoom-graph35{border-radius:15px 15px 0 0;background:transparent}
+#app .flow-frame35 .zoom-tools35{margin:0;padding:6px 8px 8px;gap:4px}
+#app .flow-frame35 .zoom-tools35 button{background:var(--surface);border:1px solid var(--line)}
+#app .flow-section35 .flow-empty35{border:1px solid var(--line);border-radius:16px;background:var(--soft-alt);padding:20px 12px;text-align:center;margin:0}
+/* Compact controls inside the visual frame; gesture hint outside at lower left. */
+#app .flow-frame35 .zoom-tools35{justify-content:flex-end;gap:3px;padding:2px 7px 6px;flex-wrap:nowrap}
+#app .flow-frame35 .zoom-tools35 button{display:inline-flex;align-items:center;justify-content:center;width:34px;min-width:34px;min-height:34px;height:34px;padding:0;border-radius:8px;font-size:18px;line-height:1;box-shadow:none}
+#app .flow-frame35 .zoom-tools35 .zoom-fit35 svg{display:block;position:static;width:17px;height:17px;pointer-events:none}
+#app .flow-frame35 .zoom-label35{min-width:34px;font-size:10px}
+#app .flow-section35 > .zoom-help35{display:block;min-width:0;margin:5px -2px 0;font-size:10px;color:var(--muted);line-height:1.4;text-align:left;touch-action:pan-y}
 </style></head><body><main id="app"></main><div id="bottom-dock"><nav id="nav" class="nav" aria-label="탭"></nav></div><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div><script>
 'use strict';
 const $=s=>document.querySelector(s), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -920,19 +935,19 @@ const uiBaseDetail35=detail,uiBaseOpenRole35=openRole,uiBaseWeeklyItem35=openWee
 function graphKey35(rid){return tab+':'+rid}
 openRole=function(id){graphViews35.delete(graphKey35(id));return uiBaseOpenRole35(id)};
 openWeeklyItem=function(rid,nid){graphViews35.delete(graphKey35(rid));return uiBaseWeeklyItem35(rid,nid)};
-detail=function(r){graphObserver35?.disconnect();graphController35=null;compactGraph35=r.type==='flow';try{uiBaseDetail35(r)}finally{compactGraph35=false}if(r.type==='flow')setupGraph35(r)};
+detail=function(r){graphObserver35?.disconnect();graphController35=null;compactGraph35=r.type==='flow';try{uiBaseDetail35(r)}finally{compactGraph35=false}if(r.type==='flow'){const section=$('#app > .flow-section35'),goal=$('#app > .flow-goal35');if(section&&goal)section.after(goal);if(!$('#app .graph'))section?.querySelector(':scope > p:first-child')?.classList.add('flow-empty35');setupGraph35(r)}};
 function setupGraph35(r){
  const g=$('#app .graph'),svg=g?.querySelector('svg');if(!svg)return;
  const dims=svg.getAttribute('viewBox')?.trim().split(/\s+/).map(Number);if(!dims||dims.length!==4||!dims[2]||!dims[3])return;
  const W=dims[2],H=dims[3],key=graphKey35(r.id),stage=document.createElement('div');stage.className='zoom-stage35';g.classList.add('zoom-graph35');g.append(stage);stage.append(svg);
- const tools=document.createElement('div');tools.className='zoom-tools35';tools.innerHTML='<span class="zoom-help35">두 손가락으로 확대·축소</span><button type="button" class="zoom-minus35" aria-label="플로우차트 축소">−</button><span class="zoom-label35" aria-live="polite">100%</span><button type="button" class="zoom-plus35" aria-label="플로우차트 확대">＋</button><button type="button" class="zoom-fit35" aria-label="플로우차트 전체 보기">전체 보기</button>';const frame=document.createElement('div');frame.className='flow-frame35';g.before(frame);frame.append(g,tools);
+ const tools=document.createElement('div');tools.className='zoom-tools35';tools.innerHTML='<button type="button" class="zoom-minus35" aria-label="플로우차트 축소">−</button><span class="zoom-label35" aria-live="polite">100%</span><button type="button" class="zoom-plus35" aria-label="플로우차트 확대">＋</button><button type="button" class="zoom-fit35" aria-label="플로우차트 전체 보기" title="전체 보기"><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4"/><rect x="9" y="9" width="6" height="6" rx="1"/></svg></button>';const frame=document.createElement('div');frame.className='flow-frame35';g.before(frame);frame.append(g,tools);const hint=document.createElement('div');hint.className='zoom-help35';hint.textContent='두 손가락으로 확대·축소';frame.after(hint);
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));let fit=1,scale=1,sw=W,sh=H,ox=0,oy=0,ready=false,lastWidth=0,lastHeight=0,suppress=0;let pointers=new Map(),pan=null,pinch=null,mode='page',multiTouch=false;
- function setMode(next){mode=next;g.classList.toggle('chart-active35',next==='chart');tools.querySelector('.zoom-help35').textContent=next==='chart'?'빈 곳을 톡 누르면 업무 스크롤':'두 손가락 확대·축소';g.dataset.scrollMode=next;remember()}
+ function setMode(next){mode=next;g.classList.toggle('chart-active35',next==='chart');hint.textContent=next==='chart'?'빈 곳을 톡 누르면 업무 스크롤':'두 손가락 확대·축소';g.dataset.scrollMode=next;remember()}
  function isNode(target){return !!target.closest?.('[data-flow-node],.cross-proxy34')}
  function center(){return {x:(g.scrollLeft+g.clientWidth/2-ox)/scale,y:(g.scrollTop+g.clientHeight/2-oy)/scale}}
  function remember(){if(!ready||!g.clientWidth||!g.isConnected)return;let p=center();graphViews35.set(key,{factor:scale/fit,x:clamp(p.x/W,0,1),y:clamp(p.y/H,0,1),mode})}
  function apply(next,anchor,point){let vw=g.clientWidth,vh=g.clientHeight;if(!vw||!vh)return;scale=clamp(next,fit,Math.max(fit*8,2.5));sw=W*scale;sh=H*scale;let aw=Math.max(vw,Math.ceil(sw)),ah=Math.max(vh,Math.ceil(sh));ox=(aw-sw)/2;oy=(ah-sh)/2;stage.style.width=aw+'px';stage.style.height=ah+'px';Object.assign(svg.style,{width:sw+'px',height:sh+'px',left:ox+'px',top:oy+'px'});let a=anchor||{x:vw/2,y:vh/2},p=point||{x:W/2,y:H/2};g.scrollLeft=p.x*scale+ox-a.x;g.scrollTop=p.y*scale+oy-a.y;tools.querySelector('.zoom-label35').textContent=Math.round(scale/fit*100)+'%';tools.querySelector('.zoom-minus35').disabled=scale<=fit*1.001;tools.querySelector('.zoom-plus35').disabled=scale>=Math.max(fit*8,2.5)*.999;remember()}
- function layout(){if(!g.isConnected||!g.clientWidth)return;const width=g.clientWidth,maxH=Math.max(140,Math.min(780,window.innerHeight*.78));const height=Math.round(Math.min(maxH,Math.max(180,Math.min(W?width/W*H:maxH,H*1.5)+2)));if(ready&&width===lastWidth&&height===lastHeight)return;let state=graphViews35.get(key);g.style.height=height+'px';lastWidth=g.clientWidth;lastHeight=height;fit=Math.min(g.clientWidth/W,g.clientHeight/H,1.5);ready=true;apply(fit*(state?.factor||1),null,state?{x:state.x*W,y:state.y*H}:null);setMode(state?.mode||'page')}
+ function layout(){if(!g.isConnected||!g.clientWidth)return;const width=g.clientWidth,maxH=Math.max(140,Math.min(780,window.innerHeight*.78));const height=Math.round(Math.min(maxH,Math.max(140,width*1.25)));if(ready&&width===lastWidth&&height===lastHeight)return;let state=graphViews35.get(key);g.style.height=height+'px';lastWidth=g.clientWidth;lastHeight=height;fit=Math.min(g.clientWidth/W,g.clientHeight/H,1.5);ready=true;apply(fit*(state?.factor||1),null,state?{x:state.x*W,y:state.y*H}:null);setMode(state?.mode||'page')}
  function zoom(factor,x=g.clientWidth/2,y=g.clientHeight/2){if(!ready)return;let p={x:(g.scrollLeft+x-ox)/scale,y:(g.scrollTop+y-oy)/scale};apply(scale*factor,{x,y},p)}
  tools.querySelector('.zoom-minus35').onclick=()=>{setMode('chart');zoom(1/1.4)};tools.querySelector('.zoom-plus35').onclick=()=>{setMode('chart');zoom(1.4)};tools.querySelector('.zoom-fit35').onclick=()=>{apply(fit);setMode('page')};
  function local(p){let b=g.getBoundingClientRect();return{x:p.x-b.left-g.clientLeft,y:p.y-b.top-g.clientTop}}
