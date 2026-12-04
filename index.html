@@ -155,7 +155,8 @@ html:has(#app.detail-gesture-page){overscroll-behavior-x:contain}
 .swipe-row.reorder-placeholder .item{opacity:0}.swipe-row.reorder-placeholder{background:var(--soft);border-radius:10px}
 .role-drag-ghost{position:fixed;z-index:12;pointer-events:none;display:flex;align-items:center;gap:12px;padding:15px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 22px #24364924;transform:scale(1.02);transition:box-shadow .15s;user-select:none;-webkit-user-select:none;overflow:hidden}
 html.role-reordering{cursor:grabbing;overscroll-behavior:none}html.role-reordering .quickdock{visibility:hidden}
-.quickdock{background:linear-gradient(to bottom,rgba(255,255,255,0) 0%,rgba(255,255,255,.64) 28%,rgba(255,255,255,.94) 78%,#fff 100%)}
+.quickdock{background:var(--page,var(--surface,#fff))}
+.quickdock::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:22px;background:linear-gradient(to bottom,transparent,var(--page,var(--surface,#fff)));pointer-events:none}
 .quickcomposer{background:rgba(241,245,248,.94);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px)}
 html[data-theme="warm"] .quickcomposer{background:rgba(242,239,235,.94)}
 @media(prefers-reduced-motion:reduce){.role-drag-ghost{transform:none;transition:none}}
@@ -223,7 +224,7 @@ html[data-theme="dark"]{
 }
 html[data-theme="dark"] body{background:var(--page);color:var(--text)}
 html[data-theme="dark"] .nav{background:rgba(27,33,41,.95)}
-html[data-theme="dark"] .quickdock{background:linear-gradient(to bottom,rgba(22,26,32,0),rgba(22,26,32,.64) 28%,rgba(22,26,32,.94) 78%,#161a20 100%)}
+html[data-theme="dark"] .quickdock{background:var(--page)}
 html[data-theme="dark"] .quickcomposer{background:rgba(43,52,64,.96)}
 html[data-theme="dark"] :is(input,select,textarea){color:var(--text);border-color:var(--line)}
 html[data-theme="dark"] :is(input,textarea)::placeholder{color:var(--muted)}
@@ -351,6 +352,11 @@ html.flow-full-open35 #bottom-dock{visibility:hidden;pointer-events:none}
 .flow-guide35 strong{font-size:15px}.flow-guide35 p{font-size:12px;color:var(--muted);margin:7px 0 12px}.flow-guide35 button{width:100%;min-height:42px}
 html.flow-full-open35 #toast{bottom:calc(env(safe-area-inset-bottom,0px) + 78px)}
 
+
+/* v3.5: return the actual chart geometry to the preview, not just its clipping mask. */
+.flow-return35{position:fixed;inset:0;z-index:11;overflow:hidden;touch-action:none;pointer-events:auto;overscroll-behavior:contain;isolation:isolate}
+.flow-return35>.flow-return-panel35{position:absolute;inset:0;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;pointer-events:none;will-change:clip-path}
+.flow-return35>.flow-return-panel35>svg{position:absolute;display:block;min-width:0;max-width:none;max-height:none;transform-origin:0 0;will-change:transform;pointer-events:none}
 </style></head><body><main id="app"></main><div id="bottom-dock"><nav id="nav" class="nav" aria-label="탭"></nav></div><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div><script>
 'use strict';
 const $=s=>document.querySelector(s), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1055,16 +1061,46 @@ function setupGraph35(r){
  function clipFor(rect){return `inset(${Math.max(0,rect.top)}px ${Math.max(0,innerWidth-rect.right)}px ${Math.max(0,innerHeight-rect.bottom)}px ${Math.max(0,rect.left)}px round 16px)`}
  function animateClip(from,to,done){if(!frame.animate||matchMedia('(prefers-reduced-motion: reduce)').matches){done?.();return}let anim=frame.animate([{clipPath:from},{clipPath:to}],{duration:200,easing:'cubic-bezier(.22,.78,.24,1)'});if(done){anim.onfinish=done;anim.oncancel=done}}
  function enter(restore=false){if(full||closing)return;let rect=frame.getBoundingClientRect(),saved=restore?fullFlow35:null;placeholder.style.height=rect.height+'px';placeholder.hidden=false;fullFlow35=saved||{rid:r.id,pageScroll:window.scrollY,view:null};full=true;hint.hidden=flowPref35(flowHintKey35);frame.classList.remove('flow-preview35');frame.classList.add('flow-full35');frame.removeAttribute('role');frame.removeAttribute('aria-label');frame.tabIndex=-1;document.documentElement.classList.add('flow-full-open35');inertOthers();ready=false;layout(true,saved?.view);if(!restore){animateClip(clipFor(rect),'inset(0px round 0px)');guide()}else if(!flowPref35(flowGuideKey35))guide()}
- function leave(){if(!full||closing)return;closing=true;lastBlank=null;flowHoldCancel();let rect=placeholder.getBoundingClientRect(),returnScroll=fullFlow35?.pageScroll||0;let finish=()=>{if(!frame.isConnected){closing=false;return}full=false;closing=false;frame.classList.remove('flow-full35');frame.classList.add('flow-preview35');frame.setAttribute('role','button');frame.setAttribute('aria-label','플로우차트 전체화면 열기');frame.tabIndex=0;frame.querySelector('.flow-guide35')?.remove();placeholder.hidden=true;clearFullFlow35();ready=false;layout(true);window.scrollTo(0,returnScroll)};animateClip('inset(0px round 0px)',clipFor(rect),finish)}
+ function leave(){
+  if(!full||closing)return;closing=true;lastBlank=null;flowHoldCancel();pan=null;pinch=null;multiTouch=false;suppress=Date.now()+450;
+  // Capture the visible SVG before changing its layout. The snapshot follows the same nodes to their preview positions.
+  const source=svg.getBoundingClientRect(),sourceColor=getComputedStyle(frame).backgroundColor,returnScroll=fullFlow35?.pageScroll||0;
+  const animated=!!frame.animate&&!matchMedia('(prefers-reduced-motion: reduce)').matches&&source.width>0&&source.height>0;
+  let layer=null,panel=null,copy=null;
+  if(animated){
+   layer=document.createElement('div');layer.className='flow-return35';layer.setAttribute('aria-hidden','true');layer.inert=true;
+   panel=document.createElement('div');panel.className='graph flow-return-panel35';panel.style.backgroundColor=sourceColor;
+   copy=svg.cloneNode(true);
+   // Avoid duplicate SVG marker IDs and remove interactive handlers from the visual-only snapshot.
+   const ids=new Map();for(let el of copy.querySelectorAll('[id]')){const id=el.id,next='return35-'+id;ids.set(id,next);el.id=next}
+   for(let el of [copy,...copy.querySelectorAll('*')])for(let attr of [...el.attributes]){if(attr.name.startsWith('on'))el.removeAttribute(attr.name);else if(attr.value.includes('url(#'))el.setAttribute(attr.name,attr.value.replace(/url\(#([^)]*)\)/g,(m,id)=>ids.has(id)?'url(#'+ids.get(id)+')':m))}
+   Object.assign(copy.style,{left:source.left+'px',top:source.top+'px',width:source.width+'px',height:source.height+'px'});
+   panel.append(copy);layer.append(panel);document.body.append(layer);
+  }
+  // Put the real chart back first so its exact final position, including restored scroll, is known.
+  full=false;frame.classList.remove('flow-full35');frame.classList.add('flow-preview35');frame.setAttribute('role','button');frame.setAttribute('aria-label','플로우차트 전체화면 열기');frame.tabIndex=0;frame.querySelector('.flow-guide35')?.remove();placeholder.hidden=true;clearFullFlow35();ready=false;layout(true);window.scrollTo(0,returnScroll);
+  if(!layer){closing=false;return}
+  const target=svg.getBoundingClientRect(),targetFrame=frame.getBoundingClientRect(),targetColor=getComputedStyle(frame).backgroundColor;
+  if(!target.width||!target.height||!frame.isConnected){layer.remove();closing=false;return}
+  // Hide only the live preview during the morph; the rest of the page is progressively revealed by the shrinking layer.
+  frame.style.visibility='hidden';layer.inert=false;
+  let finished=false;const finish=()=>{if(finished)return;finished=true;window.removeEventListener('resize',finish);frame.style.visibility='';layer.remove();closing=false};
+  const timing={duration:280,easing:'cubic-bezier(.24,.80,.24,1)',fill:'forwards'};
+  try{
+   copy.animate([{transform:'translate(0px,0px) scale(1)'},{transform:`translate(${target.left-source.left}px,${target.top-source.top}px) scale(${target.width/source.width},${target.height/source.height})`}],timing);
+   let anim=panel.animate([{clipPath:'inset(0px round 0px)',backgroundColor:sourceColor},{clipPath:clipFor(targetFrame),backgroundColor:targetColor}],timing);
+   anim.onfinish=finish;anim.oncancel=finish;window.addEventListener('resize',finish,{once:true});setTimeout(finish,360);
+  }catch{finish()}
+ }
  // Preview: no pan handler; only a stationary, short tap opens fullscreen.
- frame.addEventListener('pointerdown',e=>{if(full||e.button!==0)return;previewTap={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()};previewMoved=false});
+ frame.addEventListener('pointerdown',e=>{if(full||closing||e.button!==0)return;suppress=0;previewTap={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now()};previewMoved=false});
  frame.addEventListener('pointermove',e=>{if(!full&&previewTap?.id===e.pointerId&&Math.hypot(e.clientX-previewTap.x,e.clientY-previewTap.y)>9)previewMoved=true});
  frame.addEventListener('pointercancel',()=>{if(!full){previewTap=null;previewMoved=true}});
  frame.addEventListener('pointerup',e=>{if(!full&&previewTap?.id===e.pointerId){if(Math.hypot(e.clientX-previewTap.x,e.clientY-previewTap.y)>9||performance.now()-previewTap.at>500)previewMoved=true;previewTap=null}});
- frame.addEventListener('click',e=>{if(!full){e.preventDefault();e.stopImmediatePropagation();if(!previewMoved&&!closing)enter();previewMoved=false}},true);
+ frame.addEventListener('click',e=>{if(!full){e.preventDefault();e.stopImmediatePropagation();if(!previewMoved&&!closing&&Date.now()>=suppress)enter();previewMoved=false}},true);
  frame.addEventListener('keydown',e=>{if(!full&&['Enter',' '].includes(e.key)){e.preventDefault();enter()}});
  // An intentional two-finger gesture can also open and zoom the canvas.
- frame.addEventListener('touchstart',e=>{if(!full&&e.touches.length===2){previewMoved=true;previewTap=null;if(e.cancelable)e.preventDefault();enter();multiTouch=true;lastBlank=null}},{passive:false});
+ frame.addEventListener('touchstart',e=>{if(!full&&!closing&&e.touches.length===2){previewMoved=true;previewTap=null;if(e.cancelable)e.preventDefault();enter();multiTouch=true;lastBlank=null}},{passive:false});
  function local(p){let b=g.getBoundingClientRect();return{x:p.x-b.left,y:p.y-b.top}}
  function touchPair(e){let [a,b]=Array.from(e.touches);return {mid:local({x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}),dist:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}}
  g.addEventListener('pointerdown',e=>{if(!full||closing||multiTouch||e.button!==0||!e.isPrimary)return;pan={id:e.pointerId,x:e.clientX,y:e.clientY,lastX:e.clientX,lastY:e.clientY,at:performance.now(),drag:false,blank:isBlank(e.target)};if(!pan.blank)lastBlank=null});
