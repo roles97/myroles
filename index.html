@@ -117,7 +117,7 @@ body:has(.sheet) .quickdock{visibility:hidden}
 .history-icon{width:40px;height:40px;display:grid;place-items:center;padding:0;color:var(--blue);background:var(--soft);flex-shrink:0;font-size:25px;font-weight:400}.history-segment{display:flex;gap:3px;padding:3px;border-radius:11px;background:var(--soft);margin:12px 0}.history-segment button{flex:1;min-width:0;background:transparent;color:var(--muted);padding:9px 4px;font-size:13px;white-space:nowrap}.history-segment button[aria-pressed="true"]{background:var(--surface);color:var(--accentText,var(--blue));box-shadow:0 1px 3px #00000012}.history-counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;text-align:center}.history-counts .muted{font-size:11px}.history-counts strong{display:block;font-size:24px;color:var(--blue);margin-top:5px}.history-counts small{font-size:11px;margin-left:2px}.history-bars{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.history-bar{display:grid;grid-template-columns:minmax(55px,1fr) minmax(40px,2fr) 36px;gap:8px;align-items:center;margin:7px 0;font-size:12px}.history-bar>span{overflow-wrap:anywhere}.history-bar>div{height:6px;border-radius:5px;background:var(--soft);overflow:hidden}.history-bar i{display:block;height:100%;border-radius:5px}.history-bar small{text-align:right}.history-list{padding:0 13px}.history-day{color:var(--muted);font-size:12px;font-weight:600;margin:0;padding:14px 0 6px}.history-row{display:flex;gap:9px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.history-row:last-child{border:0}.history-check{flex-shrink:0;color:var(--week-picked,#57947d);font-size:19px;width:23px;text-align:center}.history-row button{flex-shrink:0;padding:7px 9px;font-size:12px}.history-note,.history-reflect{white-space:pre-wrap;overflow-wrap:anywhere}.history-filter{margin-top:12px}.history-filter select{min-width:0}.history-reflect{line-height:1.7}.history-reflect button{width:100%}
 
 /* Activity history: vertical scrolling stays native; a right swipe returns home. */
-#app:has(.history-filter){touch-action:pan-y;min-height:calc(100dvh - var(--quick-nav-height));}
+#app:has(.history-filter){touch-action:pan-y;min-height:calc(var(--background-height40,100dvh) - var(--quick-nav-height));}
 html:has(#app .history-filter){overscroll-behavior-x:contain;}
 
 
@@ -125,12 +125,12 @@ html:has(#app .history-filter){overscroll-behavior-x:contain;}
 html.history-sliding{overflow-x:clip}
 #history-back-preview{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--surface);pointer-events:none;transform:translate3d(-26%,0,0);will-change:transform;contain:paint}
 #history-back-preview main{margin:0 auto;min-height:100%;}
-#app.history-sliding-page{position:relative;z-index:1;background:var(--surface);min-height:100dvh;box-shadow:-9px 0 22px #00000014;will-change:transform}
+#app.history-sliding-page{position:relative;z-index:1;background:var(--surface);min-height:var(--background-height40,100dvh);box-shadow:-9px 0 22px #00000014;will-change:transform}
 @media(prefers-reduced-motion:reduce){#app.history-sliding-page,#history-back-preview{transition:none!important}}
 
 /* Detail back gesture: preserve native vertical and graph scrolling. */
 html:has(#app.detail-gesture-page){overscroll-behavior-x:contain}
-#app.detail-gesture-page{min-height:calc(100dvh - var(--quick-nav-height))}
+#app.detail-gesture-page{min-height:calc(var(--background-height40,100dvh) - var(--quick-nav-height))}
 #app.detail-gesture-page > :not(:has(.graph)),#app.detail-gesture-page > .card:has(.graph) > :not(.graph){touch-action:pan-y}
 #app.detail-gesture-page .graph{touch-action:pan-x pan-y}
 #history-back-preview{overflow:hidden}
@@ -226,14 +226,15 @@ section:has(>.multi-footer35)>.item-edit-body35{mask-image:linear-gradient(to bo
 /* v4.0: settings interactive back and visual viewport-aware keyboard layout. */
 :root{--visible-height40:100dvh;--visible-top40:0px}
 #settings-back-preview40{position:fixed;inset:0;z-index:0;overflow:hidden;background:var(--page,var(--surface));pointer-events:none;transform:translate3d(-26%,0,0);will-change:transform;contain:paint}
-body.settings-tab35 #modal.settings-sliding40{position:relative;z-index:1;min-height:100dvh;background:var(--page,var(--surface));will-change:transform}
-.settings-preview-app40{min-height:100dvh}.settings-preview-page40{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) calc(var(--quick-nav-height,76px) + 28px) max(16px,env(safe-area-inset-left,0px));min-height:100dvh}
+body.settings-tab35 #modal.settings-sliding40{position:relative;z-index:1;min-height:var(--background-height40,100dvh);background:var(--page,var(--surface));will-change:transform}
+.settings-preview-app40{min-height:var(--background-height40,100dvh)}.settings-preview-page40{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) calc(var(--quick-nav-height,76px) + 28px) max(16px,env(safe-area-inset-left,0px));min-height:var(--background-height40,100dvh)}
 .settings-preview-page40>.settings-page35{position:static;display:block;background:transparent;inset:auto;z-index:auto}.settings-preview-page40>.settings-page35>section{width:100%;max-height:none;overflow:visible;background:transparent;border-radius:0;padding:0}.settings-preview-page40 h1{margin:0 0 20px}
-html.keyboard-open40 #modal>.sheet:not(.settings-page35),html.keyboard-open40 .clock-wheel-overlay,html.keyboard-open40 .delete-layer35{top:var(--visible-top40);bottom:var(--quick-keyboard-offset);height:var(--visible-height40)}
+html.keyboard-open40 #modal>.sheet:not(.settings-page35),html.keyboard-open40 .clock-wheel-overlay,html.keyboard-open40 .delete-layer35{top:0;bottom:0;height:auto}
+html.keyboard-open40 #modal>.sheet:not(.settings-page35)>section,html.keyboard-open40 .clock-wheel-overlay>section,html.keyboard-open40 .delete-layer35>section{margin-bottom:var(--quick-keyboard-offset)}
 html.keyboard-open40 #modal>.sheet:not(.settings-page35)>section,html.keyboard-open40 .clock-wheel-overlay>section{max-height:calc(var(--visible-height40) - 8px);min-height:0}
 html.keyboard-open40 .item-edit-footer35{padding-top:5px;padding-bottom:6px}html.keyboard-open40 .item-edit-footer35 .actions+.actions{margin-top:4px}html.keyboard-open40 .item-edit-footer35 button{min-height:38px}html.keyboard-open40 .multi-footer35{max-height:calc(var(--visible-height40)*.48);overflow:auto}
-html.keyboard-open40 #bottom-dock{visibility:hidden;pointer-events:none}html.composer-keyboard40 #bottom-dock{visibility:visible;pointer-events:auto;bottom:var(--quick-keyboard-offset)}html.composer-keyboard40 #bottom-dock>.nav{visibility:hidden;pointer-events:none;position:absolute;bottom:0}html.composer-keyboard40 #bottom-dock>.quickdock{bottom:0!important;visibility:visible;padding-bottom:6px}
-html.keyboard-open40 body.settings-tab35 #modal{padding-bottom:calc(var(--quick-keyboard-offset) + 30px)}
+/* The dock and its navigation never move or hide for the keyboard. Only the composer moves. */
+html.composer-keyboard40 #bottom-dock>.quickdock{bottom:max(100%,var(--quick-keyboard-offset))!important;z-index:2}
 @media(prefers-reduced-motion:reduce){#settings-back-preview40,#modal.settings-sliding40{transition:none!important}}
 </style>
 <style>
@@ -299,7 +300,7 @@ html[data-theme="dark"] .flow-add-picker .graph [data-flow-node].anchor-selected
 /* v3.5 UI patch: settings is a normal tab, not a bottom sheet. */
 body.settings-tab35 #app{display:none}
 body.settings-tab35 #bottom-dock > .quickdock{display:none}
-body.settings-tab35 #modal{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) calc(var(--quick-nav-height,76px) + 28px) max(16px,env(safe-area-inset-left,0px));min-height:100dvh}
+body.settings-tab35 #modal{max-width:680px;margin:0 auto;padding:calc(env(safe-area-inset-top,0px) + 22px) max(16px,env(safe-area-inset-right,0px)) calc(var(--quick-nav-height,76px) + 28px) max(16px,env(safe-area-inset-left,0px));min-height:var(--background-height40,100dvh)}
 body.settings-tab35 #modal > .sheet.settings-page35{position:static;display:block;background:transparent;inset:auto;z-index:auto}
 body.settings-tab35 #modal > .settings-page35 > section{width:100%;max-height:none;overflow:visible;overscroll-behavior:auto;background:transparent;border-radius:0;padding:0}
 body.settings-tab35 #modal > .settings-page35 h1{margin:0 0 20px}
@@ -374,7 +375,7 @@ html.flow-full-open35,html.flow-full-open35 body{overflow:hidden;overscroll-beha
 html.flow-full-open35 #app.detail-gesture-page:has(.flow-section35),html.flow-full-open35 #app.detail-gesture-page>.flow-section35,html.flow-full-open35 #app.detail-gesture-page>.flow-section35>.flow-frame35{touch-action:none}
 html.flow-full-open35 #bottom-dock{visibility:hidden;pointer-events:none}
 html.flow-full-open35.flow-opening35 #bottom-dock{visibility:visible;opacity:0;transition:opacity 220ms ease;pointer-events:none}
-#app .flow-frame35.flow-full35{position:fixed;inset:0;z-index:3;margin:0;width:100%;height:100%;height:100dvh;border:0;border-radius:0;padding:0;background:var(--page,#fff);overflow:hidden;touch-action:none;isolation:isolate}
+#app .flow-frame35.flow-full35{position:fixed;inset:0;z-index:3;margin:0;width:100%;height:100%;height:var(--background-height40,100dvh);border:0;border-radius:0;padding:0;background:var(--page,#fff);overflow:hidden;touch-action:none;isolation:isolate}
 #app .flow-frame35.flow-full35 .graph.zoom-graph35{position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);width:auto;max-width:none;height:auto;margin:0;border:0;border-radius:0;overflow:hidden;touch-action:none;background:transparent}
 #app .flow-frame35.flow-full35 .zoom-graph35 *,#app .flow-frame35.flow-full35 .zoom-stage35{touch-action:none!important}
 #app .flow-frame35.flow-full35 .zoom-tools35{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 12px);width:auto;padding:5px;gap:4px;border:1px solid var(--line);border-radius:13px;background:var(--surface,#fff);z-index:2;touch-action:manipulation}
@@ -479,6 +480,26 @@ body.settings-tab35 #modal{touch-action:pan-y}
 .task-date-actions314 button{flex:1 1 auto;min-height:36px;padding:6px 10px;white-space:nowrap;font-size:12px}
 .sheet section .task-add314 .date-chip36 input[type=date]{z-index:1;opacity:.01;pointer-events:auto;-webkit-appearance:auto;appearance:auto}
 .task-add314 .date-chip36 input[type=date]::-webkit-calendar-picker-indicator{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer}
+
+/* v4.0 refinement: visually stable background, tidy settings rows and help buttons. */
+html.keyboard-open40 #toast{bottom:calc(var(--quick-nav-height,76px) + 88px)}
+html.keyboard-open40 body.settings-tab35 #toast{bottom:calc(var(--quick-nav-height,76px) + 18px)}
+body.settings-tab35 .settings-row33{display:grid;grid-template-columns:36px minmax(0,1fr) 16px;gap:12px;align-items:center;min-height:68px;padding:13px 14px}
+body.settings-tab35 .settings-row33 .symbol{width:36px;height:36px;margin:0;justify-self:center}
+body.settings-tab35 .settings-row33 .name{display:block;line-height:1.35}
+body.settings-tab35 .settings-row33 .sub{line-height:1.4;margin-top:4px}
+body.settings-tab35 .settings-row33 .chev{justify-self:end;font-size:21px;line-height:1}
+body.settings-tab35 .settings-heading33{margin:20px 3px 7px}
+.guide-intro40{margin:4px 0 14px;line-height:1.6}
+.guide-card40{padding:15px;margin:8px 0 12px}
+.guide-heading40{display:flex;align-items:center;gap:12px}
+.guide-heading40 .symbol{width:36px;height:36px;background:var(--soft);color:var(--blue)}
+.guide-heading40 .sub{display:block;line-height:1.5}
+.guide-actions40{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:14px}
+.guide-actions40 button{width:100%;min-height:44px;line-height:1.35;padding:9px 6px;white-space:normal;word-break:keep-all}
+.guide-detail40{font-size:13px;line-height:1.65;border-top:1px solid var(--line);margin:14px 0 0;padding-top:12px;color:var(--muted)}
+.guide-detail40[hidden]{display:none!important}
+html.keyboard-open40 #modal>.sheet:not(.settings-page35)>section,html.keyboard-open40 #modal>.sheet:not(.settings-page35)>section:has(>.item-edit-body35),html.keyboard-open40 #modal>.sheet:not(.settings-page35)>section:has(>.flow-add-picker),html.keyboard-open40 .clock-wheel-overlay>section{max-height:calc(var(--visible-height40) - 8px)}
 </style></head><body><main id="app"></main><div id="bottom-dock"><nav id="nav" class="nav" aria-label="탭"></nav></div><div id="modal"></div><div id="toast" class="toast" role="status" hidden></div><script>
 'use strict';
 const $=s=>document.querySelector(s), uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2), esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -886,8 +907,27 @@ function dueStamp(date,time){return exportDate(date)?date+(clockValue(time)?' '+
 
 function mountQuickDock(){const host=$('#bottom-dock'),fresh=$('#app .quickdock-slot > .quickdock');host.querySelector(':scope > .quickdock')?.remove();if(fresh)host.append(fresh);sizeQuickDock()}
 function sizeQuickDock(){let nav=$('#nav');if(nav&&nav.offsetHeight)document.documentElement.style.setProperty('--quick-nav-height',nav.offsetHeight+'px')}
-let keyboardFrame40=0;
-function moveQuickDock(){cancelAnimationFrame(keyboardFrame40);keyboardFrame40=requestAnimationFrame(()=>{let v=window.visualViewport,root=document.documentElement,layout=root.clientHeight||innerHeight,h=v?.height||innerHeight,top=Math.max(0,v?.offsetTop||0),bottom=Math.max(0,layout-h-top),el=document.activeElement,editing=el?.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]):not([type=range]):not([type=hidden]):not([type=button]),[contenteditable=true]'),open=(layout-h>100)&&(editing||root.classList.contains('keyboard-open40'));root.style.setProperty('--visible-height40',h+'px');root.style.setProperty('--visible-top40',top+'px');root.style.setProperty('--quick-keyboard-offset',bottom+'px');root.classList.toggle('keyboard-open40',open);root.classList.toggle('composer-keyboard40',open&&el?.id==='quicktext');if(open&&editing&&el.closest('#modal')){let sc=el.closest('.item-edit-body35,.sheet>section');if(sc){let a=el.getBoundingClientRect(),b=sc.getBoundingClientRect(),t=Math.max(b.top,top)+12,l=Math.min(b.bottom,top+h)-12;if(a.bottom>l)sc.scrollTop+=a.bottom-l;else if(a.top<t)sc.scrollTop-=t-a.top}}})}
+let keyboardFrame40=0,keyboardBase40=0,keyboardWidth40=0,keyboardPage40=null;
+function moveQuickDock(){cancelAnimationFrame(keyboardFrame40);keyboardFrame40=requestAnimationFrame(()=>{
+ const v=window.visualViewport,root=document.documentElement,layout=root.clientHeight||innerHeight,h=v?.height||innerHeight,top=Math.max(0,v?.offsetTop||0),el=document.activeElement;
+ const editing=!!el?.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]):not([type=range]):not([type=hidden]):not([type=button]):not([type=file]),[contenteditable=true]');
+ const wasOpen=root.classList.contains('keyboard-open40'),width=root.clientWidth||innerWidth;
+ if(!keyboardBase40||width!==keyboardWidth40||(!editing&&!wasOpen)){keyboardBase40=Math.max(layout,h);keyboardWidth40=width}
+ const open=Math.max(layout,keyboardBase40)-h>100&&(editing||wasOpen),bottom=open?Math.max(0,layout-h-top):0;
+ const floating=editing&&(el.id==='quicktext'||!!el.closest('#modal>.sheet:not(.settings-page35)'));
+ if(open&&!wasOpen&&floating&&!keyboardPage40)keyboardPage40={x:scrollX,y:scrollY};
+ if(!open){if(!floating)keyboardPage40=null;keyboardBase40=Math.max(layout,h)}
+ root.style.setProperty('--visible-height40',h+'px');root.style.setProperty('--visible-top40',top+'px');root.style.setProperty('--quick-keyboard-offset',bottom+'px');
+ root.style.setProperty('--background-height40',open?keyboardBase40+'px':'100dvh');
+ root.classList.toggle('keyboard-open40',open);
+ root.classList.toggle('composer-keyboard40',open&&(el?.id==='quicktext'||(!editing&&root.classList.contains('composer-keyboard40')&&!$('#modal').firstElementChild)));
+ if(open&&floating){
+  if(keyboardPage40&&(scrollY!==keyboardPage40.y||scrollX!==keyboardPage40.x))window.scrollTo(keyboardPage40.x,keyboardPage40.y);
+  if(el.id!=='quicktext'){let sc=el.closest('.item-edit-body35,.flow-add-body35,.sheet>section');if(sc){let a=el.getBoundingClientRect(),b=sc.getBoundingClientRect(),t=Math.max(b.top,top)+12,l=Math.min(b.bottom,top+h)-12;if(a.bottom>l)sc.scrollTop+=a.bottom-l;else if(a.top<t)sc.scrollTop-=t-a.top}}
+ }
+})}
+// Record the underlying scroll position before native keyboard focus/pan.
+document.addEventListener('focusin',e=>{if(e.target?.matches('textarea,input,[contenteditable=true]')&&(e.target.id==='quicktext'||e.target.closest('#modal>.sheet:not(.settings-page35)'))&&!document.documentElement.classList.contains('keyboard-open40'))keyboardPage40={x:scrollX,y:scrollY}},true);
 
 
 // v3.3: a direct, local DAG insertion, with optional multiple connections.
@@ -1072,7 +1112,7 @@ const exportFinish33=exportFinish;
 exportFinish=function(ids){const old=snap33();undoBusy33++;try{exportFinish33(ids)}finally{undoBusy33--}if(ids.length&&!exportStore.pending){undoStack33.length=0;committed33=snap33();undoLast33=0;toast('등록 확인 완료 · 이전 실행 취소 기록은 초기화했어요.')}};
 const settingsAI33=prevSettings16;
 function settingsRow33(icon,title,sub,action,disabled=false){return `<button type="button" class="settings-row33" onclick="${action}" ${disabled?'disabled':''}><span class="symbol" aria-hidden="true">${icon}</span><span class="grow"><span class="name">${title}</span><span class="sub" style="display:block">${sub}</span></span><span class="chev">›</span></button>`}
-settings=function(fromAI=false){if(fromAI)return aiSettings33(true);modal(`<h2>설정</h2><div class="settings-heading33">연결</div><div class="card settings-group33">${settingsRow33('✧','AI 연결',esc(aiLabel())+' · '+esc(connectionText()),'aiSettings33()')}${settingsRow33('▣','캘린더 · 미리알림','애플 앱 등록 및 캘린더 목록','appleSettings33()')}</div><div class="settings-heading33">화면</div><div class="card settings-group33">${settingsRow33('◐','테마',esc(themeNames[appTheme]||'소프트 블루'),'themeSettings33()')}</div><div class="settings-heading33">데이터</div><div class="card settings-group33">${settingsRow33('↶','데이터 관리','실행 취소 · 백업 내보내기 · 불러오기','dataSettings33()')}</div><p class="muted" style="text-align:center">v4.0</p><div class="actions">${btn('닫기','dismissModal()')}</div>`)};
+settings=function(fromAI=false){if(fromAI)return aiSettings33(true);modal(`<h2>설정</h2><div class="settings-heading33">연결</div><div class="card settings-group33">${settingsRow33('✧','AI 연결',esc(aiLabel())+' · '+esc(connectionText()),'aiSettings33()')}${settingsRow33('▣','캘린더 · 미리알림','애플 앱 등록 및 캘린더 목록','appleSettings33()')}</div><div class="settings-heading33">화면</div><div class="card settings-group33">${settingsRow33('◐','테마',esc(themeNames[appTheme]||'소프트 블루'),'themeSettings33()')}${settingsRow33('ⓘ','설명 다시 보기','플로우차트 전체화면 사용법','guideSettings40()')}</div><div class="settings-heading33">데이터</div><div class="card settings-group33">${settingsRow33('↶','데이터 관리','실행 취소 · 백업 내보내기 · 불러오기','dataSettings33()')}</div><p class="muted" style="text-align:center">v4.0</p><div class="actions">${btn('닫기','dismissModal()')}</div>`)};
 function settingsBack33(){return `<button class="plain back" onclick="settings()">‹ 설정</button>`}
 function aiSettings33(fromAI=false){settingsAI33(fromAI);const sec=$('#modal section');if(!sec)return;for(const card of sec.querySelectorAll(':scope > .card'))if(card.querySelector('b')?.textContent==='테마')card.remove();if(!fromAI){sec.insertAdjacentHTML('afterbegin',settingsBack33());for(const b of sec.querySelectorAll(':scope > .actions button'))if(b.textContent==='닫기'||b.textContent==='취소')b.onclick=()=>settings()}}
 chooseApple=function(fromAI){setMode(true);aiSettings33(fromAI)};
@@ -1281,7 +1321,7 @@ function setupGraph35(r){
  // Extend only the horizontal date guides across the pannable fullscreen stage.
  function stretchDateGuides35(aw){for(const line of svg.querySelectorAll('.flow-date-guide35')){line.setAttribute('x1',full?String(-ox/scale):'8');line.setAttribute('x2',full?String((aw-ox)/scale):String(W-8))}}
  function apply(next,anchor,point){let vw=g.clientWidth,vh=g.clientHeight;if(!vw||!vh)return;scale=full?clamp(next,fit*minFactor,Math.max(fit*8,2.5)):fit;let sw=W*scale,sh=H*scale;let aw=Math.max(vw,Math.ceil(sw+(full?vw*2:0))),ah=Math.max(vh,Math.ceil(sh+(full?vh*2:0)));ox=(aw-sw)/2;oy=(ah-sh)/2;stage.style.width=aw+'px';stage.style.height=ah+'px';Object.assign(svg.style,{width:sw+'px',height:sh+'px',left:ox+'px',top:oy+'px'});stretchDateGuides35(aw);let a=anchor||{x:vw/2,y:vh/2},p=point||{x:W/2,y:H/2};g.scrollLeft=p.x*scale+ox-a.x;g.scrollTop=p.y*scale+oy-a.y;tools.querySelector('.zoom-label35').textContent=Math.round(scale/fit*100)+'%';tools.querySelector('.zoom-minus35').disabled=scale<=fit*(minFactor+.001);tools.querySelector('.zoom-plus35').disabled=scale>=Math.max(fit*8,2.5)*.999;remember()}
- function layout(force=false,state=null,entry=null){if(!g.isConnected||!g.clientWidth)return;let old=full&&ready?{factor:scale/fit,...(()=>{let p=center();return{x:p.x/W,y:p.y/H}})()}:null;if(full){g.style.height='';}else{let maxH=Math.max(140,Math.min(780,window.innerHeight*.78)),height=Math.round(Math.max(140,Math.min(maxH,frame.getBoundingClientRect().width*1.25)-previewHint.offsetHeight-2));g.style.height=height+'px'}let vw=g.clientWidth,vh=g.clientHeight;if(!force&&ready&&vw===lastWidth&&vh===lastHeight)return;lastWidth=vw;lastHeight=vh;fit=Math.min(Math.max(1,vw-(full?16:0))/W,Math.max(1,vh-(full?92:0))/H,1.5);ready=true;let v=state||old;if(entry){minFactor=Math.min(.5,entry.scale/fit);const b=g.getBoundingClientRect();apply(entry.scale,{x:entry.left-b.left+entry.width/2,y:entry.top-b.top+entry.height/2},{x:W/2,y:H/2})}else{minFactor=full?Math.min(.5,v?.factor||1):.5;apply(fit*(full?(v?.factor||1):1),null,full&&v?{x:v.x*W,y:v.y*H}:null)}}
+ function layout(force=false,state=null,entry=null){if(!g.isConnected||!g.clientWidth)return;let old=full&&ready?{factor:scale/fit,...(()=>{let p=center();return{x:p.x/W,y:p.y/H}})()}:null;if(full){g.style.height='';}else{let maxH=Math.max(140,Math.min(780,(parseFloat(document.documentElement.style.getPropertyValue('--background-height40')) && document.documentElement.classList.contains('keyboard-open40')?keyboardBase40:window.innerHeight)*.78)),height=Math.round(Math.max(140,Math.min(maxH,frame.getBoundingClientRect().width*1.25)-previewHint.offsetHeight-2));g.style.height=height+'px'}let vw=g.clientWidth,vh=g.clientHeight;if(!force&&ready&&vw===lastWidth&&vh===lastHeight)return;lastWidth=vw;lastHeight=vh;fit=Math.min(Math.max(1,vw-(full?16:0))/W,Math.max(1,vh-(full?92:0))/H,1.5);ready=true;let v=state||old;if(entry){minFactor=Math.min(.5,entry.scale/fit);const b=g.getBoundingClientRect();apply(entry.scale,{x:entry.left-b.left+entry.width/2,y:entry.top-b.top+entry.height/2},{x:W/2,y:H/2})}else{minFactor=full?Math.min(.5,v?.factor||1):.5;apply(fit*(full?(v?.factor||1):1),null,full&&v?{x:v.x*W,y:v.y*H}:null)}}
  function zoom(factor,x=g.clientWidth/2,y=g.clientHeight/2){if(!full||!ready)return;let p={x:(g.scrollLeft+x-ox)/scale,y:(g.scrollTop+y-oy)/scale};apply(scale*factor,{x,y},p);lastBlank=null}
  tools.querySelector('.zoom-minus35').onclick=()=>zoom(1/1.4);tools.querySelector('.zoom-plus35').onclick=()=>zoom(1.4);tools.querySelector('.zoom-fit35').onclick=()=>{lastBlank=null;apply(fit)};
  function guide(){if(flowPref35(flowGuideKey35)||frame.querySelector('.flow-guide35'))return;let el=document.createElement('div');el.className='flow-guide35';el.innerHTML='<strong>빈 공간을 두 번 누르면 돌아갈 수 있어요.</strong><p>한 손가락으로 이동 · 두 손가락으로 확대·축소<br>할 일을 누르면 수정, 길게 누르면 연결할 일을 추가할 수 있어요.</p><button type="button">확인</button>';el.querySelector('button').onclick=()=>{setFlowPref35(flowGuideKey35,true);el.remove();lastBlank=null};frame.append(el)}
@@ -1353,10 +1393,12 @@ weekly=function(...a){if(fullFlow35)clearFullFlow35();return fullBaseWeekly35(..
 openRole=function(id){if(fullFlow35)clearFullFlow35();return fullBaseOpenRole35(id)};
 openWeeklyItem=function(...a){if(fullFlow35)clearFullFlow35();return fullBaseOpenWeeklyItem35(...a)};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&fullFlow35&&!$('#modal').firstElementChild){e.preventDefault();graphController35?.leave()}});
-// Allow replaying the one-time canvas tutorial without showing permanent hints.
-const fullBaseTheme35=themeSettings33;
-themeSettings33=function(){fullBaseTheme35();let section=$('#modal section'),card=document.createElement('div');card.className='card';card.innerHTML='<b>플로우차트 안내</b><button type="button" class="secondary">전체화면 사용법 다시 보기</button>';card.querySelector('button').onclick=()=>{setFlowPref35(flowGuideKey35,false);toast('다음 전체화면 진입 시 사용법을 안내합니다.')};let actions=section?.querySelector(':scope > .actions:last-child');if(actions)actions.before(card);else section?.append(card)};
-window.addEventListener('resize',()=>graphController35?.layout());
+// Replayable explanations belong in their own settings page, not Themes.
+const replayGuides40=[{key:flowGuideKey35,title:'플로우차트 전체화면',description:'이동 · 확대 및 축소 · 노드 편집 · 돌아가기',body:'빈 공간을 두 번 누르면 돌아갈 수 있어요. 한 손가락으로 이동하고 두 손가락으로 확대·축소할 수 있어요. 할 일을 누르면 수정하고, 길게 누르면 연결할 일을 추가할 수 있어요.'}];
+function guideSettings40(){modal(`${settingsBack33()}<h2>설명 다시 보기</h2><p class="muted guide-intro40">필요한 사용법을 확인하거나 다음에 해당 기능을 열 때 다시 안내받을 수 있어요.</p><div class="settings-heading33">기능별 설명</div>${replayGuides40.map((g,i)=>`<div class="card guide-card40"><div class="guide-heading40"><span class="symbol" aria-hidden="true">ⓘ</span><span class="grow"><b>${esc(g.title)}</b><span class="sub">${esc(g.description)}</span></span></div><div class="guide-actions40"><button type="button" onclick="showGuide40(${i},this)" aria-expanded="false">설명 보기</button><button type="button" class="primary" onclick="replayGuide40(${i})">다시 안내 받기</button></div><p class="guide-detail40" hidden>${esc(g.body)}</p></div>`).join('')}<div class="actions">${btn('닫기','settings()')}</div>`)}
+function showGuide40(i,button){const p=button.closest('.guide-card40')?.querySelector('.guide-detail40');if(!p)return;p.hidden=!p.hidden;button.setAttribute('aria-expanded',String(!p.hidden));button.textContent=p.hidden?'설명 보기':'설명 접기'}
+function replayGuide40(i){const g=replayGuides40[i];if(!g)return;setFlowPref35(g.key,false);toast('다음 '+g.title+' 진입 시 사용법을 안내합니다.')}
+window.addEventListener('resize',()=>{moveQuickDock();requestAnimationFrame(()=>{if(!document.documentElement.classList.contains('keyboard-open40'))graphController35?.layout()})});
 
 
 let resetInProgress35=false;
