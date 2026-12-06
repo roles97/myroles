@@ -236,6 +236,11 @@ html.keyboard-open40 .item-edit-footer35{padding-top:5px;padding-bottom:6px}html
 /* The dock and its navigation never move or hide for the keyboard. Only the composer moves. */
 html.composer-keyboard40 #bottom-dock>.quickdock{bottom:max(100%,var(--quick-keyboard-offset))!important;z-index:2}
 @media(prefers-reduced-motion:reduce){#settings-back-preview40,#modal.settings-sliding40{transition:none!important}}
+
+/* Keyboard: only the floating sheet/composer consume viewport offsets. */
+html.keyboard-open40 #modal>.sheet:not(.settings-page35),html.keyboard-open40 .clock-wheel-overlay,html.keyboard-open40 .delete-layer35{height:auto;bottom:0;top:0}
+html.keyboard-open40 #modal>.sheet:not(.settings-page35)>section,html.keyboard-open40 .clock-wheel-overlay>section,html.keyboard-open40 .delete-layer35>section{margin-bottom:var(--quick-keyboard-offset);max-height:calc(var(--visible-height40) - 8px);transition:none}
+html.keyboard-open40 #bottom-dock>.quickdock{transition:none}
 </style>
 <style>
 #toast[hidden]{display:none!important}#toast{position:fixed;bottom:calc(var(--quick-nav-height,76px) + 88px + var(--quick-keyboard-offset,0px));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px);z-index:12;background:var(--toast-bg);color:var(--text);border:1px solid var(--line);border-radius:13px;padding:10px 13px;box-shadow:0 4px 18px rgba(0,0,0,.08);font-size:13px;display:flex;align-items:center;gap:12px}#toast .undo-action33{flex:none;background:transparent;color:var(--accentText);font-size:13px;padding:5px 0 5px 5px;white-space:nowrap}#toast .undo-text33{min-width:0;overflow-wrap:anywhere}.settings-group33{padding:0;overflow:hidden}.settings-row33{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--surface,white);color:var(--text);padding:14px;border-radius:0;font-weight:500}.settings-row33+.settings-row33{border-top:1px solid var(--line)}.settings-row33 .symbol{width:34px;height:34px;font-size:17px;color:var(--blue);background:var(--soft,#eef2f6)}.settings-row33 .name{font-size:15px}.settings-row33 .sub{font-size:12px;font-weight:400}.settings-heading33{font-size:12px;color:var(--muted);margin:17px 2px 5px}.settings-group33{margin:0 0 12px}.settings-row33:disabled{opacity:.5}
@@ -907,28 +912,23 @@ function dueStamp(date,time){return exportDate(date)?date+(clockValue(time)?' '+
 
 function mountQuickDock(){const host=$('#bottom-dock'),fresh=$('#app .quickdock-slot > .quickdock');host.querySelector(':scope > .quickdock')?.remove();if(fresh)host.append(fresh);sizeQuickDock()}
 function sizeQuickDock(){let nav=$('#nav');if(nav&&nav.offsetHeight)document.documentElement.style.setProperty('--quick-nav-height',nav.offsetHeight+'px')}
-let keyboardFrame40=0,keyboardBase40=0,keyboardWidth40=0,keyboardPage40=null;
-function moveQuickDock(){cancelAnimationFrame(keyboardFrame40);keyboardFrame40=requestAnimationFrame(()=>{
- const v=window.visualViewport,root=document.documentElement,layout=root.clientHeight||innerHeight,h=v?.height||innerHeight,top=Math.max(0,v?.offsetTop||0),el=document.activeElement;
- const editing=!!el?.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]):not([type=range]):not([type=hidden]):not([type=button]):not([type=file]),[contenteditable=true]');
- const wasOpen=root.classList.contains('keyboard-open40'),width=root.clientWidth||innerWidth;
+// v4.0 final: keyboard viewport is an observation, never a document scroll correction.
+let keyboardFrame40=0,keyboardBase40=0,keyboardWidth40=0,keyboardPage40=null,keyboardFocus40=null,keyboardTimer40=0;
+function textEditing40(el){return !!el?.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=date]):not([type=time]):not([type=range]):not([type=hidden]):not([type=button]):not([type=file]),[contenteditable=true]')}
+function moveQuickDock(){if(keyboardFrame40)return;keyboardFrame40=requestAnimationFrame(()=>{
+ keyboardFrame40=0;const v=window.visualViewport,root=document.documentElement,layout=root.clientHeight||innerHeight,h=v?.height||innerHeight,top=Math.max(0,v?.offsetTop||0),el=document.activeElement,editing=textEditing40(el),wasOpen=root.classList.contains('keyboard-open40'),width=root.clientWidth||innerWidth;
  if(!keyboardBase40||width!==keyboardWidth40||(!editing&&!wasOpen)){keyboardBase40=Math.max(layout,h);keyboardWidth40=width}
  const open=Math.max(layout,keyboardBase40)-h>100&&(editing||wasOpen),bottom=open?Math.max(0,layout-h-top):0;
- const floating=editing&&(el.id==='quicktext'||!!el.closest('#modal>.sheet:not(.settings-page35)'));
- if(open&&!wasOpen&&floating&&!keyboardPage40)keyboardPage40={x:scrollX,y:scrollY};
- if(!open){if(!floating)keyboardPage40=null;keyboardBase40=Math.max(layout,h)}
- root.style.setProperty('--visible-height40',h+'px');root.style.setProperty('--visible-top40',top+'px');root.style.setProperty('--quick-keyboard-offset',bottom+'px');
- root.style.setProperty('--background-height40',open?keyboardBase40+'px':'100dvh');
+ if(!open&&!editing)keyboardBase40=Math.max(layout,h);
+ const put=(k,val)=>{if(root.style.getPropertyValue(k)!==val)root.style.setProperty(k,val)};
+ put('--background-height40',keyboardBase40+'px');put('--visible-height40',h+'px');put('--visible-top40',top+'px');put('--quick-keyboard-offset',bottom+'px');
  root.classList.toggle('keyboard-open40',open);
  root.classList.toggle('composer-keyboard40',open&&(el?.id==='quicktext'||(!editing&&root.classList.contains('composer-keyboard40')&&!$('#modal').firstElementChild)));
- if(open&&floating){
-  if(keyboardPage40&&(scrollY!==keyboardPage40.y||scrollX!==keyboardPage40.x))window.scrollTo(keyboardPage40.x,keyboardPage40.y);
-  if(el.id!=='quicktext'){let sc=el.closest('.item-edit-body35,.flow-add-body35,.sheet>section');if(sc){let a=el.getBoundingClientRect(),b=sc.getBoundingClientRect(),t=Math.max(b.top,top)+12,l=Math.min(b.bottom,top+h)-12;if(a.bottom>l)sc.scrollTop+=a.bottom-l;else if(a.top<t)sc.scrollTop-=t-a.top}}
- }
+ // Let Safari handle document panning. Adjust only the modal's own scrolling, once after the viewport settles.
+ if(open&&editing&&el.id!=='quicktext'&&el.closest('#modal>.sheet:not(.settings-page35)')){
+  clearTimeout(keyboardTimer40);keyboardTimer40=setTimeout(()=>{if(document.activeElement!==el||!root.classList.contains('keyboard-open40'))return;const sc=el.closest('.item-edit-body35,.flow-add-body35,.sheet>section');if(!sc)return;const a=el.getBoundingClientRect(),b=sc.getBoundingClientRect(),vv=window.visualViewport,t=Math.max(b.top,vv?.offsetTop||0)+10,l=Math.min(b.bottom,(vv?.offsetTop||0)+(vv?.height||innerHeight))-10;if(a.bottom>l)sc.scrollTop+=a.bottom-l;else if(a.top<t)sc.scrollTop-=t-a.top},140);
+ }else{clearTimeout(keyboardTimer40)}
 })}
-// Record the underlying scroll position before native keyboard focus/pan.
-document.addEventListener('focusin',e=>{if(e.target?.matches('textarea,input,[contenteditable=true]')&&(e.target.id==='quicktext'||e.target.closest('#modal>.sheet:not(.settings-page35)'))&&!document.documentElement.classList.contains('keyboard-open40'))keyboardPage40={x:scrollX,y:scrollY}},true);
-
 
 // v3.3: a direct, local DAG insertion, with optional multiple connections.
 let flowDraft=null;
