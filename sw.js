@@ -1,5 +1,5 @@
 /* MyRoles v3.5 offline app shell. Never caches AI or user data. */
-const CACHE='myroles-shell-v35-row-clock-1';
+const CACHE='myroles-shell-v35-repeat-activities-1';
 const INDEX=new URL('index.html',self.registration.scope).href;
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(CACHE);await c.add(new Request(INDEX,{cache:'reload'}));await self.skipWaiting()})())});
 self.addEventListener('activate',e=>{e.waitUntil((async()=>{for(const k of await caches.keys())if(k.startsWith('myroles-shell-')&&k!==CACHE)await caches.delete(k);await self.clients.claim()})())});
